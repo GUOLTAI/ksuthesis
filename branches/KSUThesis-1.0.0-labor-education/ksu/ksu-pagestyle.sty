@@ -1,0 +1,77 @@
+%%
+%% ksuthesis 模块：页眉页脚与章节标题样式
+%%
+\fancypagestyle{ksuthesis}{
+  \fancyhf{}
+  % 此处按 N 判断是因为 style/head 可能填写 \LaTeX 这样的宏，不能随便按 e/x 展开；模板默认值虽需展开才能判断，但部分非空，所以不展开亦可。
+  \tl_if_empty:NTF \l__ksuthesis_style_head_tl {
+    % 若 style/head 为空，则不仅页眉文字为空，页眉线也应删除
+    \renewcommand{\headrulewidth}{0pt}
+  } {
+    % 定义页眉（模板默认）
+    % 注：喀大 Word 模板的页眉用「真实空格」分隔字词，而非字间距，
+    %     空格已写进 header 文案常量，故此处不设 \ziju，避免叠加导致页眉过宽。
+    % Word 模板页眉三要素：
+    %   ① 整体【左对齐】（w:jc=left），不是居中；
+    %   ② 文字左侧带【校徽图片】（实物约 0.855cm 高）；
+    %   ③ 文字字体是【华文行楷】五号，不是宋体。
+    % 页眉线总长与官方声明页一致：156.97mm（x = 26.50..183.47mm）。
+    %   官方页眉线比本模板版心（152.00mm，left 3.0 / right 2.8cm）左右各多出
+    %   3.50 / 1.47mm。fancyhdr 的机制是：\fancyheadoffset[L] 把整个页眉框
+    %   （内容 + 横线，由 \headwidth = \textwidth + 两个 offset 组成）一起左移 olh，
+    %   \fancyheadoffset[R] 只加宽 headwidth。故这里左右各补 3.50 / 1.47mm，
+    %   横线（\headrule，width = \headwidth）随即恰好落在 26.50..183.47mm。
+    %   左扩 3.50mm 会把内容也左移 3.50mm，故下面内容缩进由 1.27mm 改为
+    %   1.27 + 3.50 = 4.74mm，使校徽绝对位置（31.24mm）保持不变。
+    \fancyheadoffset[L]{3.50mm}%
+    \fancyheadoffset[R]{1.47mm}%
+    \fancyhead[L]{%
+      \zihao{\int_use:N \g__ksuthesis_head_zihao_int}%
+      % 校徽左侧内缩 4.74mm —— 对齐官方声明页实测值。
+      %   官方页（misc/1_originality.pdf）:@300dpi 实测版心左沿 = 26.50mm、
+      %   校徽左沿 = 31.24mm，即校徽比版心左沿右移 4.74mm；
+      %   由于 \fancyheadoffset[L] 已把页眉框左沿移到 26.50mm（与官方页版心左沿重合），
+      %   故此处直接补 4.74mm 即可让代码页与官方页的校徽落在同一横坐标上。
+      \hspace{4.74mm}%
+      \bool_if:NT \g__ksuthesis_head_logo_exists_bool {
+        % 校徽下沉 1.01mm —— 官方页校徽底沿比文字基线低 1.01mm。
+        %   显式写出 [height][depth] 是必须的：只写 \raisebox{-1.01mm} 会让页眉框
+        %   变矮，fancyhdr 随即重算 \headheight，页眉线连同正文会整体上移约 1.3mm。
+        %   锁定 height=0.855cm、depth=0pt 后，页眉框度量与改动前完全一致，
+        %   版心位置、页数均不受影响。
+        \raisebox{-1.01mm}[0.855cm][0pt]{%
+          \includegraphics[height=0.855cm]{images/kashi-logo-header.jpg}%
+        }%
+        % 校徽右沿→文字左沿：官方页实测 2.88mm。
+        %   原 0.35em（=1.296mm）经 300dpi 实测只得 2.12mm（差 0.68mm），故补足到 1.98mm。
+        \hspace{1.98mm}%
+      }%
+      % 页眉文字加粗：官方页把「本科毕业论文」排成了【粗体】华文行楷。
+      %   华文行楷没有独立粗体字重，官方是 Word 的「伪粗体」（同字形描粗）；
+      %   这里用 \bfseries 触发 xeCJK 的 AutoFakeBold（类里已设 AutoFakeBold=3，
+      %   且 \setCJKfamilyfont{xingkai}[AutoFakeBold,AutoFakeSlant]），
+      %   得到与官方一致的加粗效果，无需截图。
+      %   实测墨量（文字区墨迹占比）：官方 0.249 / 未加粗 0.202。
+      \xingkai \bfseries
+      \tl_use:N \l__ksuthesis_style_head_tl
+      % 页眉线定位：页眉线由 fancyhdr 紧接页眉内容之后绘制，位置 = 基线 + 行深，
+      %   故官方页那条线比本模板低 0.51mm 时，只需给页眉行补 0.51mm 行深即可下移同样距离。
+      %   本行深实测 1.35mm（官方 1.86mm），故此处放一个深度 1.86mm 的零宽 \vrule。
+      %   注意：只加 depth 不加 height，页眉框高度不变，正文位置与页数不受影响。
+      \vrule width 0pt height 0pt depth 1.86mm%
+    }
+    % Word 模板的页眉线不是单线，而是 thinThickSmallGap 复合线
+    %（docx: <w:pBdr><w:bottom w:val="thinThickSmallGap" w:sz="24" w:space="1"/>）。
+    % 实测自喀大官方渲染 PDF：上粗线 2.88bp + 间隙 0.72bp + 下细线 0.72bp，总高 4.32bp。
+    % 默认的 \headrule 只有一根 \headrulewidth 粗的单线，故这里自行绘制。
+    \renewcommand{\headrulewidth}{4.32bp}
+    \renewcommand{\headrule}{%
+      \hrule height 2.88bp width \headwidth
+      \vskip 0.72bp
+      \hrule height 0.72bp width \headwidth
+      \vskip -4.32bp
+    }
+  }
+  % 定义页码（渲染方式由 \ksuthesis@pagefoot 决定，摘要段会改成全角罗马数字）
+  \fancyfoot[C]{\songti\zihao{5} \ksuthesis@pagefoot}
+}

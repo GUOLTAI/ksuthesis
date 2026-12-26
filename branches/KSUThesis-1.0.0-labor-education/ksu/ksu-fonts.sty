@@ -1,0 +1,474 @@
+%%
+%% ksuthesis 模块：字体与 hyperref 配置
+%%
+%% ============================================================================
+%% 学校指定字体的解析（本模板【不自带字体包】）
+%%
+%%   学校硬性要求：封面论文题目 = 华文新魏，页眉 = 华文行楷；不得改用其它字体
+%%   （包括各种开源字体）。
+%%   而这两个字体是 SinoType 华文系【商业字体】，未经授权不得随模板分发 ——
+%%   所以模板改为「自动调用使用者电脑上已有的字体」，按下面的顺序探测：
+%%
+%%     ① 工程目录里的字体文件（使用者自己合法持有、自行放入的）  ← 兼容旧行为
+%%     ② 本机已安装的同名字体（先试官方英文家族名，再试中文名）
+%%     ③ 都没有 → 写《字体缺失报告》并报错中止（报告首行写明「非模板问题」，
+%%        可整份复制给任意 AI 求解）；若使用者显式开启 style/allowMissingFonts，
+%%        则改为回落排版（封面题目回落黑体、页眉回落宋体）并警告，由
+%%        `python verify.py` 的字体检查把关。
+%% ============================================================================
+\seq_new:N \g__ksuthesis_missing_fonts_seq
+\tl_new:N \g__ksuthesis_font_trace_tl
+\bool_new:N \l__ksuthesis_font_found_bool
+\clist_new:N \l__ksuthesis_font_candidates_clist
+\iow_new:N \l__ksuthesis_font_report_iow
+\cs_generate_variant:Nn \clist_put_right:Nn { Nx }
+
+% 逐个候选试探；#1 字体族名、#2 候选清单变量（文件名或系统字体名）、#3 用途中文名
+\cs_new_protected:Npn \__ksuthesis_resolve_font:nNn #1#2#3
+  {
+    \bool_set_false:N \l__ksuthesis_font_found_bool
+    \tl_gput_right:Nn \g__ksuthesis_font_trace_tl { \iow_newline: ·~#3： }
+    \clist_map_inline:Nn #2
+      {
+        \bool_if:NF \l__ksuthesis_font_found_bool
+          { \__ksuthesis_try_font_candidate:nn {#1} {##1} }
+      }
+    \bool_if:NF \l__ksuthesis_font_found_bool
+      { \seq_gput_right:Nn \g__ksuthesis_missing_fonts_seq {#3} }
+  }
+\cs_new_protected:Npn \__ksuthesis_try_font_candidate:nn #1#2
+  {
+    \tl_if_blank:nF {#2}
+      {
+        % 形如 `xxx.ttf' 的按【文件】找（kpathsea 会搜当前目录与 TEXINPUTS），
+        % 否则按【系统字体名】找。文件不存在时绝不能直接 \setCJKfamilyfont，
+        % 那会直接报字体错误、把真正的原因盖掉。
+        \regex_match:nnTF { (?i) \. (ttf|ttc|otf|otc) \Z } {#2}
+          {
+            \file_if_exist:nTF {#2}
+              {
+                \__ksuthesis_use_font:nn {#1} {#2}
+                \tl_gput_right:Nn \g__ksuthesis_font_trace_tl { ~#2（工程内文件）✓；}
+              }
+              { \tl_gput_right:Nn \g__ksuthesis_font_trace_tl { ~#2（工程内文件）✗；} }
+          }
+          {
+            \IfFontExistsTF {#2}
+              {
+                \__ksuthesis_use_font:nn {#1} {#2}
+                \tl_gput_right:Nn \g__ksuthesis_font_trace_tl { ~#2（系统字体）✓；}
+              }
+              { \tl_gput_right:Nn \g__ksuthesis_font_trace_tl { ~#2（系统字体）✗；} }
+          }
+      }
+  }
+\cs_new_protected:Npn \__ksuthesis_use_font:nn #1#2
+  {
+    \setCJKfamilyfont{#1}[AutoFakeBold,AutoFakeSlant]{#2}
+    \bool_set_true:N \l__ksuthesis_font_found_bool
+    \iow_term:x { ksuthesis:~using~`#2'~for~`#1' }
+  }
+% 页眉字体命令：字体缺失（旁路模式）时退化为空操作，
+% 让页眉回落为页面当前的中文字体（宋体），而不是抛 \CJKfamily 未定义族错误。
+\cs_new_protected:Npn \__ksuthesis_define_xingkai:
+  {
+    \bool_if:NTF \l__ksuthesis_font_found_bool
+      { \NewDocumentCommand \xingkai { } { \CJKfamily { xingkai } } }
+      { \NewDocumentCommand \xingkai { } { } }
+  }
+
+% ---------------------------------------------------------------------------
+% 字体缺失报告
+%
+%   ⚠️ 报告文本会被 x 展开后写进【纯文本文件】、打印到终端，并交给 \ClassError，
+%      所以里面只能用【可完全展开】的东西：
+%      \c_backslash_str（反斜杠）、\iow_newline:（换行）、\c_sys_engine_str、
+%      \sys_if_platform_*、\seq_map_function:NN 等。
+%      千万不要写 \textbackslash、`\{'、`\}'、\KSUSetup 这类会在展开时留下
+%      控制序列的写法 —— 它们会原样变成乱码写进 txt。
+%   ⚠️ 本文件处于 expl3 语法下，【空格会被吞掉】，拉丁文之间的空格必须写 `~'，
+%      否则 "Content on page 7" 会粘成 "Contentonpage7"（实测踩过）。
+%   ⚠️ 被 x 展开调用的宏（如 __ksuthesis_report_item:n / __ksuthesis_os_name:）
+%      必须用 \cs_new:Npn 而不是 \cs_new_protected:Npn，否则不会被展开、
+%      控制序列名会原样写进报告（实测踩过）。
+% ---------------------------------------------------------------------------
+\tl_new:N \l__ksuthesis_font_report_tl
+\cs_new_protected:Npn \__ksuthesis_font_report_text:
+  {
+    \tl_set:Nn \l__ksuthesis_font_report_tl
+      {
+        非模板问题：本机缺少学校指定字体，模板与格式本身没有出错\iow_newline:
+        ============================================================\iow_newline:
+        （本报告由模板自动生成，可整份复制给任意~AI~助手，请它给出适合你机器的\iow_newline:
+        解决方案；也可以直接照第四节自己处理。）\iow_newline:
+        \iow_newline:
+        一、缺什么
+        \seq_map_function:NN \g__ksuthesis_missing_fonts_seq \__ksuthesis_report_item:n
+        \iow_newline:
+        二、学校的要求\iow_newline:
+        封面论文题目用【华文新魏】二号，页眉用【华文行楷】。这是《喀什大学本科生\iow_newline:
+        毕业论文撰写格式（理科）》的硬性规定，不得改用其它字体（含开源字体）。\iow_newline:
+        \iow_newline:
+        三、为什么模板包里没有这两个字体\iow_newline:
+        它们是~SinoType~华文系【商业字体】，未经版权方授权不得随模板再分发，\iow_newline:
+        因此模板改为「自动调用你电脑上已安装的字体」。\iow_newline:
+        \iow_newline:
+        四、怎么解决（从易到难）\iow_newline:
+        1.~本机装过~Microsoft~Office~/~WPS~Office~的话，字体通常已经装好：检查\iow_newline:
+        ~~~~C:\c_backslash_str Windows\c_backslash_str Fonts~下有没有~STXINWEI.TTF、STXINGKA.TTF；\iow_newline:
+        ~~~~没有就修复（或重装）一次~Office~/~WPS~的中文字体组件。\iow_newline:
+        2.~安装~WPS~Office~个人免费版（官网~https://www.wps.cn/~），自带这两个字体。\iow_newline:
+        3.~从任何一台装过~Office~的电脑复制这两个文件：\iow_newline:
+        ~~~~C:\c_backslash_str Windows\c_backslash_str Fonts\c_backslash_str STXINWEI.TTF\iow_newline:
+        ~~~~C:\c_backslash_str Windows\c_backslash_str Fonts\c_backslash_str STXINGKA.TTF\iow_newline:
+        ~~~~拷到本机后右键「安装」（或双击安装）。\iow_newline:
+        4.~不想装字体：把这两个~TTF~直接放到本模板根目录（与~main.tex~同级），\iow_newline:
+        ~~~~模板会优先使用它们。\iow_newline:
+        5.~只想先排内容、暂时不管封面字体：在~main.tex~的~KSUSetup~里加一行\iow_newline:
+        ~~~~style~=~（allowMissingFonts~=~true）\iow_newline:
+        ~~~~（把上面的圆括号换成花括号）即可照常编译：封面题目回落黑体、页眉回落\iow_newline:
+        ~~~~宋体。但交付前必须按上面~1--4~解决，否则~python~verify.py~会报~FAIL。\iow_newline:
+        \iow_newline:
+        五、处理好之后\iow_newline:
+        重新~latexmk~编译，并运行~python~verify.py，应无~FAIL。\iow_newline:
+        \iow_newline:
+        六、本机环境信息（供~AI~判断）\iow_newline:
+        ·~操作系统：\__ksuthesis_os_name:\iow_newline:
+        ·~TeX~引擎：\c_sys_engine_str\iow_newline:
+        ·~模板版本：KSUThesis~\c__ksuthesis_version_xy_tl\iow_newline:
+        ·~探测明细：\iow_newline:
+        \g__ksuthesis_font_trace_tl\iow_newline:
+      }
+  }
+\cs_new:Npn \__ksuthesis_report_item:n #1
+  { \iow_newline: ·~#1 }
+\cs_new:Npn \__ksuthesis_os_name:
+  {
+    \sys_if_platform_windows:TF { Windows }
+      {
+        \sys_if_platform_macos:TF { macOS } { Linux~/~其它~Unix }
+      }
+  }
+% 报告同时写进文件（便于整份复制）、打印到终端，并按需报错中止
+\cs_new_protected:Npn \__ksuthesis_report_missing_fonts:
+  {
+    \__ksuthesis_font_report_text:
+    \iow_term:x { \iow_newline: \l__ksuthesis_font_report_tl }
+    \iow_open:Nn \l__ksuthesis_font_report_iow { font-missing-report.txt }
+    \iow_now:Nx \l__ksuthesis_font_report_iow { \l__ksuthesis_font_report_tl }
+    \iow_close:N \l__ksuthesis_font_report_iow
+    \bool_if:NTF \l__ksuthesis_style_allow_missing_fonts_bool
+      {
+        \ClassWarning{ksuthesis}
+          {
+            本机缺少学校指定字体（已按~allowMissingFonts~回落排版）。\iow_newline:
+            完整报告见工程目录的~font-missing-report.txt。\iow_newline:
+            注意：封面题目~/~页眉字体不合规，python~verify.py~会报~FAIL。
+          }
+      }
+      {
+        % 报错之后【主动 \stop】：nonstopmode 下 LaTeX 遇到 \ClassError 不会停，
+        % 会继续把版面排完、甚至产出 PDF —— 那等于默认放行一份封面字体不合规的
+        % 成品，与「学校硬性要求」相悖。这里直接终止本次编译（不产出 PDF），
+        % 让使用者先解决字体问题。想先排版的话用 style/allowMissingFonts。
+        \ClassError{ksuthesis}
+          {
+            非模板问题：本机缺少学校指定字体，模板本体没有出错。\iow_newline:
+            缺失：\seq_use:Nn \g__ksuthesis_missing_fonts_seq { 、 }\iow_newline:
+            完整报告见工程目录的~font-missing-report.txt（首行即「非模板问题」），\iow_newline:
+            可整份复制给任意~AI~求解，或按报告第四节自行处理。
+          }
+          {
+            商业字体不得随模板分发，故本模板不含字体文件，只调用本机已装字体。\iow_newline:
+            装一次~WPS~或~Office，或把~STXINWEI.TTF~/~STXINGKA.TTF~放进工程目录即可。\iow_newline:
+            若只想先把内容排出来，可在~KSUSetup~的~style~组里加~allowMissingFonts~=~true，
+            这样封面题目回落黑体、页眉回落宋体，但交付前必须解决。
+          }
+        \stop
+      }
+  }
+
+\ctex_at_end_preamble:n {
+  \bool_if:NTF \l__ksuthesis_style_better_new_roman_bool {
+    \defaultfontfeatures[TeX~Gyre~Termes]
+    {
+     Extension      = .otf ,
+     UprightFont    = texgyretermes-regular,
+     BoldFont       = texgyretermes-bold,
+     ItalicFont     = texgyretermes-italic,
+     BoldItalicFont = texgyretermes-bolditalic,
+    }
+    \setmainfont{TeX~Gyre~Termes}
+  }{
+    \setmainfont{Times~New~Roman}
+    \setromanfont{Times~New~Roman}
+  }
+}
+\cs_new:Npn \__ksuthesis_load_unicode_math_pkg:
+  {
+    \PassOptionsToPackage { \l__ksuthesis_unicode_math_options_tl } { unicode-math }
+    \RequirePackage { unicode-math }
+  }
+\cs_new_protected:Npn \__ksuthesis_define_math_font:nn #1#2
+  {
+    \cs_new:cpn { __ksuthesis_load_math_font_ #1 : }
+      {
+        \__ksuthesis_load_unicode_math_pkg:
+        \setmathfont { #2 }
+      }
+  }
+\clist_map_inline:nn
+  {
+    { asana          } { Asana-Math.otf             },
+    { concrete       } { Concrete-Math.otf          },
+    { erewhon        } { Erewhon-Math.otf           },
+    { euler          } { Euler-Math.otf             },
+    { fira           } { FiraMath-Regular.otf       },
+    { garamond       } { Garamond-Math.otf          },
+    { gfsneohellenic } { GFSNeohellenicMath.otf     },
+    { kp             } { KpMath-Regular.otf         },
+    { libertinus     } { LibertinusMath-Regular.otf },
+    { lm             } { latinmodern-math.otf       },
+    { newcm          } { NewCMMath-Regular.otf      },
+    { stix           } { STIXMath-Regular.otf       },
+    { stix2          } { STIXTwoMath-Regular.otf    },
+    { xcharter       } { XCharter-Math.otf          },
+    { xits           } { XITSMath-Regular.otf       },
+    { bonum          } { texgyrebonum-math.otf      },
+    { dejavu         } { texgyredejavu-math.otf     },
+    { pagella        } { texgyrepagella-math.otf    },
+    { schola         } { texgyreschola-math.otf     },
+    { termes         } { texgyretermes-math.otf     }
+  }
+  { \__ksuthesis_define_math_font:nn #1 }
+\cs_new:Npn \__ksuthesis_load_math_font_cm: { }
+\cs_new:Npn \__ksuthesis_load_math_font_none: { }
+\cs_new:Npn \__ksuthesis_load_font:
+  {
+    \use:c { __ksuthesis_load_math_font_  \l__ksuthesis_style_math_font_tl  : }
+  }
+\ctex_at_end_preamble:n {
+  % 针对 Windows 字体采用 Fake Bold 宋体
+  \bool_if:NT \l__ksuthesis_style_windows_simsum_fake_bold
+  {
+    \RequirePackage{ifplatform}
+    \ifwindows
+      \setCJKmainfont{SimSun}[AutoFakeBold,AutoFakeSlant]
+    \fi
+  }
+
+  % 在导言区末尾加载数学字体。
+  \__ksuthesis_load_font:
+
+  % misc / hideLinks 选项
+  \bool_if:NTF \l__ksuthesis_misc_hide_links_bool
+    {
+      \hypersetup { hidelinks }
+    } {
+      \definecolor{blue}{RGB}{10,10,110}
+      \hypersetup{
+        colorlinks=true,
+      }
+    }
+
+  % PDF 元信息：使用 info.title / info.author（英文模板用英文题目/作者）
+  \hypersetup{
+    pdftitle  = {\l__ksuthesis_value_title_tl},
+    pdfauthor = {\l__ksuthesis_value_author_tl},
+  }
+
+  % 页眉字体：华文行楷（Word 模板页眉用 w:eastAsia="华文行楷"，不是宋体）。
+  %   ① 先找工程目录里的 STXINGKA.TTF（使用者自备）；
+  %   ② 再找本机已安装的字体（官方家族名 STXingkai，退一步试中文名）；
+  %   ③ 都没有 → 计入缺失，交给下面的《字体缺失报告》处理。
+  %   页眉专用：保持类默认的 AutoFakeBold（全局 =3），配合页眉里的 \bfseries
+  %   触发伪粗体，得到与官方一致的加粗效果。
+  \clist_set:Nn \l__ksuthesis_font_candidates_clist { STXINGKA.TTF, STXingkai, 华文行楷 }
+  \__ksuthesis_resolve_font:nNn {xingkai} \l__ksuthesis_font_candidates_clist {页眉「华文行楷」}
+  \__ksuthesis_define_xingkai:
+  % 页眉左侧校徽：存在才插入（删掉 images/kashi-logo-header.jpg 即可去掉）
+  \bool_new:N \g__ksuthesis_head_logo_exists_bool
+  \AtBeginDocument{
+    \IfFileExists{images/kashi-logo-header.jpg}{
+      \bool_gset_true:N \g__ksuthesis_head_logo_exists_bool
+    }{}
+  }
+
+  \bool_if:NTF \l__ksuthesis_arial_as_title_font_bool {
+    % 手动指定时要加载 Arial
+    \newfontfamily\arialfamily{Arial}
+  } {
+    % 即使未指定，本科全英文专业模板的声明也需要 Arial
+    \__ksuthesis_if_thesis_int_type:nT {3} {
+      \newfontfamily\arialfamily{Arial}
+    }
+  }
+  % 封面题目字体：华文新魏。
+  %   候选顺序 = 使用者显式指定值（若有）→ 工程目录 STXINWEI.TTF → 系统字体名。
+  %   找不到时【不定义】 xihei 族，\__ksuthesis_xihei:n 会自然回落黑体；
+  %   是否容忍这种回落由下面的《字体缺失报告》决定（默认报错中止）。
+  \clist_clear:N \l__ksuthesis_font_candidates_clist
+  \tl_if_blank:VF \l__ksuthesis_cover_xihei_font_path_tl
+    {
+      \clist_put_right:Nx \l__ksuthesis_font_candidates_clist
+        { \l__ksuthesis_cover_xihei_font_path_tl }
+    }
+  \clist_put_right:Nn \l__ksuthesis_font_candidates_clist
+    { STXINWEI.TTF, STXinwei, 华文新魏 }
+  \__ksuthesis_resolve_font:nNn {xihei} \l__ksuthesis_font_candidates_clist {封面题目「华文新魏」}
+
+  % 学校指定字体缺失时的处理：默认报错中止（报告见 font-missing-report.txt）；
+  % 若用户显式开了 style/allowMissingFonts 则只警告，回落排版由 verify.py 把关。
+  \seq_if_empty:NF \g__ksuthesis_missing_fonts_seq
+    { \__ksuthesis_report_missing_fonts: }
+
+  % 圈码 ①②③……（U+2460–U+24FF）默认被当作西文字符，会交给 Times New Roman，
+  %         而 TNR 没有这些字形 —— 编译时报 "Missing character: There is no ①(U+2460)"，
+  %         正文里印成空白。中文论文（名单、条款、列表）常用圈码，故把该区段划入
+  %         CJK 字符类，交由中文字体渲染。
+  \xeCJKDeclareCharClass{CJK}{"2460 -> "24FF}
+
+  % 全角罗马数字 Ⅰ Ⅱ Ⅲ（U+2160 起）同理：默认按西文处理 → 交给 TNR，
+  %         而 TNR 无此字形，会报 Missing character 并印成空白。
+  %         摘要页码要用 Ⅰ–Ⅻ，故把整个罗马数字区段（大写 2160–216F、小写 2170–217F）
+  %         划入 CJK 字符类，由中文字体（宋体）供字。
+  \xeCJKDeclareCharClass{CJK}{"2160 -> "217F}
+
+  % 对于本科全英文专业模板，需要自定义日期格式。
+  \__ksuthesis_if_thesis_int_type:nT {3} {
+    \RequirePackage[en-US]{datetime2}
+    \RequirePackage{indentfirst}
+    \DTMlangsetup[en-US]{dayyearsep={\space}}
+  }
+
+  % Define biblatex category if it was imported.
+  % 这部分是给研究生模板中的
+  % 「攻读学位期间发表论文与研究成果清单」使用的。
+  \cs_if_exist:NT \DeclareBibliographyCategory {
+    \DeclareBibliographyCategory{mypub}
+  }
+
+  % Define biblatex strings if it was imported.
+  % 这部分是给研究生模板中的
+  % gbpunctin = false 时使用的。
+  \cs_if_exist:NT \DefineBibliographyStrings {
+    \DefineBibliographyStrings{english}{in={}}
+    \DefineBibliographyStrings{english}{incn={}}
+  }
+
+  % 修改 biblatex 中「专利」（patent）部分的著录格式。
+  % 主要参照通行做法，参考 biblatex 和
+  % biblatex-gb7714-2015 的实现修改而成。
+  %
+  % 默认不开启，因为此修改可能会产生其他边界问题。
+  \bool_if:NT \g__ksuthesis_quirks_mode_bool {
+    \cs_if_exist:NT \DeclareBibliographyDriver {
+      %
+      %   重设专利title的输出，将文献类型标识符输出出去
+      %
+      \newbibmacro*{patenttitle}{%原输出来自biblatex.def文件
+        \ifboolexpr{%
+          test{\iffieldundef{title}}%
+          and%
+          test{\iffieldundef{subtitle}}%
+        }%
+          {}%
+          {\printtext[title]{\bibtitlefont%
+             \printfield[titlecase]{title}%
+             \ifboolexpr{test {\iffieldundef{subtitle}}}%这里增加了对子标题的判断，解决不判断多一个点的问题
+             {}{\setunit{\subtitlepunct}%
+             \printfield[titlecase]{subtitle}}%
+              \iftoggle{bbx:gbtype}{\printfield[gbtypeflag]{usera}}{}%
+             \iffieldundef{titleaddon}{}%判断一下titleaddon，否则直接加可能多一个空格
+              {\setunit{\subtitlepunct}\printfield{titleaddon}}%
+              % ：地区
+              \setunit{\subtitlepunct}\iflistundef{location}
+                {}
+                {\setunit*{\subtitlepunct}%
+                 \printtext{%[parens]
+                   \printlist[][-\value{listtotal}]{location}}}%
+              % ，专利号
+              \setunit{\addcomma\addspace}\printfield{number}%写专利号
+              \setunit{\addcomma\addspace}
+              \usebibmacro{newsdate}%
+           }%
+        }%
+      }
+
+      %
+      %   重定义专利文献驱动
+      %
+        \DeclareBibliographyDriver{patent}{%源来自standard.BBX
+        \usebibmacro{bibindex}%
+        \usebibmacro{begentry}%
+        \usebibmacro{author}%
+        \ifnameundef{author}{}{\setunit{\labelnamepunct}\newblock}%这一段用于去除作者不存在时多出的标点
+        \usebibmacro{patenttitle}%给出专利专用的标题输出
+        \iftoggle{bbx:gbstrict}{}{%
+          \newunit%
+          \printlist{language}%
+          \newunit\newblock
+          \usebibmacro{byauthor}
+        }%
+        \newunit\newblock
+        \printfield{type}%
+        \setunit*{\addspace}%
+        \newunit\newblock
+        \usebibmacro{byholder}%
+        \newunit\newblock
+        \printfield{note}%
+        \newunit\newblock
+        \usebibmacro{doi+eprint+url}%
+        \newunit\newblock
+        \usebibmacro{addendum+pubstate}%
+        \setunit{\bibpagerefpunct}\newblock
+        \usebibmacro{pageref}%
+        \newunit\newblock
+        \iftoggle{bbx:related}
+          {\usebibmacro{related:init}%
+           \usebibmacro{related}}
+          {}%
+        \usebibmacro{annotation}\usebibmacro{finentry}}
+    }
+  }
+}
+\cs_new:Npn \__ksuthesis_xihei:n #1 {
+  \sys_if_engine_xetex:TF {
+    \xeCJK_family_if_exist:nTF {xihei} {
+      \CJKfamily{xihei} #1
+    }{
+      \heiti #1
+    }
+  } {
+    \CJKfamily{xihei} #1
+  }
+}
+\cs_new:Npn \__ksuthesis_title_font: {
+  \bool_if:NTF \l__ksuthesis_arial_as_title_font_bool {
+    % 即使是英文模板，仍可能出现中文，也需设置中文字体。
+    \heiti\arialfamily
+  } {
+    % 西文保持原本的 Times New Roman。黑体一般不搭配衬线体，但学校要求如此。
+    \heiti
+  }
+}
+\cs_new:Npn \__ksuthesis_unnumchapter_style: {
+  % 本科全英文（type=bachelor_english，即英文模式）的无编号章标题需要加粗。
+  % 原判据是「type_int > 2」，那同时命中了已删除的研究生类型；现在就读英文模式开关。
+  \bool_if:NTF \g__ksuthesis_thesis_type_english_bool {
+    \bfseries
+  } {
+    \mdseries
+  }
+}
+\cs_set:Npn \arabicHeiti #1 {#1}
+% 页脚页码的渲染开关
+%   默认直接输出 \thepage（正文页码 = 阿拉伯数字）；
+%   摘要段由 \frontmatter 临时改指【全角罗马数字】，\MakeTOC 处再复位。
+%
+%   ⚠️ 为什么不直接改 \thepage：hyperref 会用「PDF 页码标签」机制解析 \thepage
+%      的展开形式来识别编号样式，一旦把它换成自定义宏，编译立刻报
+%      「! Missing number, treated as zero. <to be read again> \HyPL@found」并 Emergency stop。
+%      所以这里只换【页脚怎么画】，不动 \thepage 本身——
+%      这样 PDF 页码标签仍由标准 \Roman 提供，正文与标题字符完全不受影响。
+\newcommand{\ksuthesis@pagefoot}{\thepage}

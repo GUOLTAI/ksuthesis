@@ -1,0 +1,60 @@
+%%
+%% ksuthesis 模块：加载 ctexbook、geometry 与基础宏包
+%%
+\LoadClass[zihao=-4,]{ctexbook}
+\RequirePackage{geometry}
+\RequirePackage[table,xcdraw]{xcolor}
+\RequirePackage[bodytextleadingratio=1.56]{zhlineskip}
+\RequirePackage{titletoc}
+\RequirePackage{graphicx}
+\RequirePackage{fancyhdr}
+\RequirePackage[nodisplayskipstretch]{setspace}
+\RequirePackage{booktabs}
+\RequirePackage{multirow}
+% longtable：【必须由类文件加载】。
+%   手册 6.3.3 与 ksu-back.sty 的注释都在教用户「长表注解写在 \end{longtable} 之后」，
+%   而本文件此前没有加载它 —— 用户照手册写跨页长表会得到
+%   "! LaTeX Error: Environment longtable undefined."，紧随其后是一串
+%   \caption outside float / Misplaced \noalign / Misplaced alignment tab
+%   之类的连锁报错（实测 123 条），全都指不到根因。
+%   加载后 ksu-floats.sty 的三处 \@ifpackageloaded{longtable} 分支才会生效。
+\RequirePackage{longtable}
+\RequirePackage{tikz}
+\RequirePackage{etoolbox}
+\RequirePackage[bookmarksnumbered]{hyperref}
+\RequirePackage[strut=off]{caption}
+\RequirePackage{array}
+\RequirePackage{amsmath}
+\RequirePackage{amssymb}
+\RequirePackage{pifont}
+\RequirePackage{amsthm}
+\RequirePackage{pdfpages}
+\RequirePackage{listings}
+\RequirePackage{enumitem}
+\RequirePackage{fmtcount}
+\pdfstringdefDisableCommands{%
+  \let\quad\empty
+}
+
+\int_gset:Nn \g__ksuthesis_head_zihao_int {5}
+\geometry{
+    a4paper,
+    % 【社会调查/社会实践分支】按班主任下发的《社会调查/社会实践论文模板》docx：
+    %   上 2.5 / 下 2.5 / 左 2.7 / 右 2.7 cm（docx pgMar: top=bottom=1417 twips、
+    %   left=right=1531 twips）；页眉距边界 1.5cm（header=851 twips）、
+    %   页脚距边界 1.6cm（footer=907 twips）。
+    %   与 1.9 主线（毕业论文 3.5/3.5/3.0/2.8）不同 —— 本分支以该模板为准。
+    top = 2.5cm,
+    bottom = 2.5cm,
+    left = 2.7cm,
+    right = 2.7cm,
+    % 页眉：Word 页眉距边界 1.5cm，含「校徽 + 两行文字 + 复合线」。
+    %   版心顶 = 2.5cm ⇒ 页眉盒占 1.5cm → 2.5cm 这一段（高 28.35pt）。
+    %   实际页眉内容用 TikZ overlay 按 Word 实测坐标绝对定位（见 ksu-pagestyle.sty），
+    %   盒内不占高度，故 headsep = 0。
+    headheight = 28.35pt,
+    headsep = 0pt,
+    % 页脚：Word 页码基线距纸张底约 57.6pt（实测页脚字框 y=776.4..786.4pt）；
+    %   版心底 = 29.7-2.5 = 27.2cm = 771.17pt，故 footskip = 13.2pt。
+    footskip = 13.2pt,
+}

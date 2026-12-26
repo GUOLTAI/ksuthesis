@@ -1,0 +1,240 @@
+%%
+%% ksuthesis 模块：frontmatter/mainmatter/backmatter
+%%
+\ctexset{chapter={
+    % 一级标题编号【带尾随点】：1. / 2. （二级及以上不带点，见 section / subsection）
+    % 1.9：去掉编号里的空格（1.8 写作「{ \arabic{chapter}. }」——头尾各有一个空格 token，
+    %   会在「1.」后排出一段 3.6pt 的空白：正文标题与目录条目都多这一截，
+    %   而官方样例「1.一级标题」与目录「1.一级标题」都是连排、紧邻的）。
+    number = {\arabicHeiti{\arabic{chapter}.}},
+    % 一级标题：黑体小三、【左对齐】
+    %         注意：无编号的章（引言/摘要/Abstract/目录/参考文献/附录/致谢）各自覆盖回居中
+    % 1.9：官方 docx 的标题 run 只有 rFonts=黑体、sz=30，【无 w:b】——常规字重。
+    %   1.8 这里写 \bfseries，AutoFakeBold=3 会把黑体描粗（实测墨量 0.389，常规仅 0.26），
+    %   与本来就常规的摘要/参考文献/致谢（\__ksuthesis_unnumchapter_style:）不一致。
+    %   改用同一开关：中文 → \mdseries；全英文模板（bachelor_english）保持加粗。
+    format = { \__ksuthesis_title_font: \__ksuthesis_unnumchapter_style: \raggedright \zihao{-3}},
+    nameformat = {},
+    titleformat = {},
+    % 1.9：编号与标题连排（官方样例「1.一级标题」词盒间距 0；1.8 原为 \hspace{9bp}）。
+    %   \xeCJKsetup{CJKecglue={}} 是为了消掉 xeCJK 在「.」（西文）与「一」（汉字）之间
+    %   自动插入的 3.6pt 中西文间距 —— 官方样例是紧邻的「1.一级标题」。只作用于本标题组内。
+    aftername = {\xeCJKsetup{CJKecglue={}}},
+    pagestyle = ksuthesis,
+    % 一级标题段前、段后各 0.5 行（正文行高 19.5pt → 9.75pt）
+    beforeskip = 9.75pt,
+    afterskip = 9.75pt,
+    % ⚠️ 必须 fixskip = false —— 此时 skip 才是【额外】量，与 Word「段前 N 行」语义一致；
+    %    fixskip = true 时 0pt 会把标题挤进正文（实测三级标题上下只剩 11.0pt，而正文行距是 19.4pt）。
+    fixskip = false,
+    lofskip = 0cm,
+    lotskip = 0cm,
+  }
+}
+% 一级标题不能带「第…章」前缀（喀大模板写作「1.一级标题」）。
+%         两种论文类型的章标题均不带「第 N 章」前缀。
+\ctexset{ chapter / name = {} }
+
+% ---------------------------------------------------------------
+% 前言
+% 规范原文把这一章写作「引言（或前言）」，即两个词任选其一；
+% 实际排版只应出现其中一个，故默认输出「前　言」，不再带括号后缀。
+% 喀大模板里它是【无编号章 + 居中】，而编号的一级标题是左对齐，
+% 两者的 chapter/format 不同，故提供专用命令，并自动加入目录。
+% 「前」「言」之间的字距沿用模板统一的 \__ksuthesis_label_space:（本科 = \quad，
+% 1 个中文字宽），与「摘　要」「附　录」「致　谢」保持完全一致。
+%   \MakeIntroduction                  -> 标题「前　言」
+%   \MakeIntroduction{引\qquad 言}      -> 换成「引　言」
+% ---------------------------------------------------------------
+\NewDocumentCommand \MakeIntroduction { O{前\__ksuthesis_label_space: 言} }
+{
+    \group_begin:
+    \ctexset{ chapter/format = {
+      \__ksuthesis_title_font: \__ksuthesis_unnumchapter_style: \centering \zihao{-3}\linespread{1}\selectfont
+    } }
+    \phantomsection
+    \addcontentsline{toc}{chapter}{#1}
+    \chapter*{#1}
+    \group_end:
+  }
+
+\ctexset{section={
+    number = {\arabicHeiti{\thechapter.\hspace{1bp}\arabic{section}}},
+    % 1.9：与一级标题同理，去掉伪粗（Word 里的黑体四号标题也是常规字重）
+    format = {\__ksuthesis_title_font: \__ksuthesis_unnumchapter_style: \raggedright \zihao{4}},
+    nameformat = {},
+    titleformat = {},
+    % 1.9：编号与标题间距按官方词盒实测 3.6pt（1.8 为 8bp = 8.0pt）
+    aftername = {\xeCJKsetup{CJKecglue={}}\hspace{3.6pt}},
+    % 二级标题段前、段后各 0.5 行
+    beforeskip = 9.75pt,
+    afterskip = 9.75pt,
+    % 二级标题段前、段后各 0.5 行（9.75pt）。fixskip 必须为 false，原因见一级标题处注释。
+    fixskip = false,
+  }
+}
+
+\ctexset{subsection={
+    number = {
+      \arabicHeiti{
+        \thechapter.\hspace{1bp}
+        \arabic{section}.\hspace{1bp}
+        \arabic{subsection}
+      }
+    },
+    format = {\__ksuthesis_title_font: \__ksuthesis_unnumchapter_style: \raggedright \zihao{-4}},
+    nameformat = {},
+    titleformat = {},
+    % 1.9：编号与标题间距按官方词盒实测 3.0pt（1.8 为 7bp = 7.0pt）
+    aftername = {\xeCJKsetup{CJKecglue={}}\hspace{3pt}},
+    % 三级标题段前、段后各 0 行 —— 即【不加额外间距】，但仍保留正常行距。
+    % ⚠️ 必须 fixskip = false：实测 fixskip=true + 0pt 时上下只剩 11.0/11.2pt
+    %    （正文行距是 19.43pt），标题会被挤进正文；改为 false 后上下各 19.43pt，与 Word 渲染一致。
+    beforeskip = 0pt,
+    afterskip = 0pt,
+    fixskip = false,
+  }
+}
+
+\ctexset{
+  secnumdepth = 3,
+  subsubsection={
+    numbering = true,
+    number = {
+      \arabicHeiti{
+        \arabic{chapter}.\hspace{1bp}
+        \arabic{section}.\hspace{1bp}
+        \arabic{subsection}.\hspace{1bp}
+        \arabic{subsubsection}
+      }
+    },
+    format={\__ksuthesis_title_font: \raggedright \zihao{-4}},
+    nameformat = {},
+    titleformat = {},
+    % 1.9：补 aftername —— 官方四级标题「1.1.1.1四级标题」词盒间距 3.0pt；
+    %   1.8 未设此键，走 ctex 默认值，编号与标题的间距与三级别不一致。
+    aftername = {\xeCJKsetup{CJKecglue={}}\hspace{3pt}},
+    % 四级标题段前、段后各 0 行，fixskip 必须为 false，原因见三级标题处注释。
+    beforeskip=0pt,
+    afterskip=0pt,
+    fixskip=false,
+  }
+}
+\addtocontents{toc}{\protect\hypersetup{hidelinks}}
+
+% ⚠️ 目录条目末尾的页码一律用 \ksuthesis@tocpage，不要写 titletoc 原生的
+%    \contentspage —— 前置部分（摘要 / Abstract）的页码是罗马数字，
+%    原生写法会印成半角拉丁字母 I / II，与页脚的全角 Ⅰ / Ⅱ 不一致。
+%    该宏在 ksu-back.sty 里定义（与页脚共用同一张字形表）。
+
+% 对于其他，定义各章标题为宋体小四号。
+% 1.9 目录条目对齐官方样例（《格式》p5 词盒实测）：
+%   · 一级：编号与标题【连排】（「1.一级标题」），1.8 在编号后多插了 \hspace{\ccwd}；
+%   · 二级缩进 +10.5pt、三级缩进 +21.0pt（1.8 用 1\ccwd / 2\ccwd = 12.05 / 24.09pt）；
+%   · 二级 / 三级：编号与标题间距 3.0pt（1.8 为 \ccwd）。
+\titlecontents{chapter}[0pt]{\songti \zihao{-4}\xeCJKsetup{CJKecglue={}}}
+{\xeCJKsetup{CJKecglue={}}\thecontentslabel\unskip}{}
+{\hspace{.5em}\titlerule*{.}\ksuthesis@tocpage}
+% section 标题为宋体小四号。
+\titlecontents{section}[10.5pt]{\songti \zihao{-4}}
+{\xeCJKsetup{CJKecglue={}}\thecontentslabel\hspace{3pt}}{}
+{\hspace{.5em}\titlerule*{.}\ksuthesis@tocpage}
+% subsection 标题为宋体小四号。
+\titlecontents{subsection}[21pt]{\songti \zihao{-4}}
+{\xeCJKsetup{CJKecglue={}}\thecontentslabel\hspace{3pt}}{}
+{\hspace{.5em}\titlerule*{.}\ksuthesis@tocpage}
+
+\titlecontents{figure}[0pt]{\songti\zihao{-4}}
+{\figurename~\thecontentslabel\quad}{\hspace*{-1.5cm}}
+{\hspace{.5em}\titlerule*{.}\ksuthesis@tocpage}
+\titlecontents{table}[0pt]{\songti\zihao{-4}}
+{\tablename~\thecontentslabel\quad}{\hspace*{-1.5cm}}
+{\hspace{.5em}\titlerule*{.}\ksuthesis@tocpage}
+\RenewDocumentCommand \frontmatter {} {
+  % 页码分四段：封面+声明不编号 → 摘要用【罗马数字 Ⅰ、Ⅱ、Ⅲ…】 → 目录不带页码
+  %         → 引言及以后用阿拉伯数字重新从 1 起。
+  %
+  %         依据《喀什大学本科生毕业论文撰写格式（理科）》（附件6）注 6 原文：
+  %         「摘要（abstract）的页码采用数字序号样式（Ⅰ、Ⅱ、Ⅲ、Ⅳ、Ⅴ……）；
+  %           正文中页码用阿拉伯数字表示（1、2、3….）。」
+  %         故摘要段用 \Roman，正文段才用 \arabic。
+  \pagenumbering{Roman}
+  % 页码【字形】换成全角罗马数字 Ⅰ Ⅱ Ⅲ（与官方样例字形一致）。
+  % 只换页脚的画法（\ksuthesis@pagefoot），不动 \thepage 本身 —— 见该命令处说明。
+  \renewcommand{\ksuthesis@pagefoot}{\ksuthesis@fullwidthroman{\arabic{page}}}
+  % 这部分的章节标题不进行编号。
+  \ctexset{
+    chapter = {
+      numbering = false,
+    }
+  }
+  % 行距同正文：Word 1.25 倍 = 19.5pt，详见 \mainmatter 处的换算说明
+  \linespread{1.3491}\selectfont
+  \pagestyle{ksuthesis}
+
+  % 调整表格内容字号（默认五号）和各行之间的距离。
+  %
+  % 由于这种方式会影响所有的表格，
+  % 所以我们尽可能延迟这种影响。
+  %
+  % 不过，在目前的代码实现中没有在封面
+  % 之类的地方使用表格，所以目前即使放在
+  % preamble 中也不会有影响。
+  %
+  % 支持标准tabular、tabular*环境和宏包tabularx、longtable。
+  \clist_map_inline:nn
+    {tabular, tabular*, tabularx, longtable}
+    {
+      \AtBeginEnvironment {##1} {
+        % 字号只想设置表格内容，不想影响caption。
+        % 一般caption在环境之外，自然不受影响；
+        % 而longtable的caption虽在环境内，但caption宏包能正常处理。
+        \zihao{\l__ksuthesis_misc_tabular_font_size_tl}
+        % 各行间距只想影响表格，不想影响矩阵，因此也必须在钩子中设置。
+        \cs_set:Npn \arraystretch {\l__ksuthesis_misc_tabular_row_separation_tl}
+      }
+    }
+}
+\RenewDocumentCommand \mainmatter {} {
+  % 另起一个空页，以便于后续的章节标题编号。
+  % \clearpage
+  \cleardoublepage
+  % 这部分的章节标题进行编号。
+  \ctexset{
+    chapter = {
+      numbering = true,
+    }
+  }
+  % 一级（编号）标题左对齐已写进 chapter/format 基样式，此处不再需要补充设置。
+  %         无编号的章（引言 / 摘要 / Abstract / 目录 / 参考文献 / 附录 / 致谢）各自覆盖回居中。
+  % 页码使用阿拉伯数字。
+  \pagenumbering{arabic}
+  % 页脚页码渲染复位为 \thepage（防止摘要段的「全角罗马数字」残留到正文）。
+  \renewcommand{\ksuthesis@pagefoot}{\thepage}
+  \pagestyle{ksuthesis}
+  % 喀大要求正文行距为 Word 的「1.25 倍行距」，对应 19.5pt；
+  % 此处 \linespread = 1.3491（由实测基准反推）。
+  \setlength{\parskip}{0em plus 0.2em}
+  \linespread{1.3491}\selectfont
+  % 修复脚注出现跨页的问题
+  \interfootnotelinepenalty=10000
+}
+\RenewDocumentCommand \backmatter {} {
+  % 同样，所有的章节标题不进行编号。
+  \setcounter{section}{0}
+  \setcounter{subsection}{0}
+  \setcounter{subsubsection}{0}
+  \ctexset{
+    chapter = {
+      numbering = false,
+      % 参考文献 / 附录 / 致谢 的标题 = 黑体小三、居中、段前段后各 0.5 行。
+      %         同样必须 fixskip = false，否则 9.75pt 是绝对距离、段前不足。
+      fixskip = false,
+      beforeskip = 9.75pt,
+      format = {
+        \__ksuthesis_title_font: \__ksuthesis_unnumchapter_style: \centering \zihao{-3}
+      },
+      afterskip = 9.75pt,
+    }
+  }
+}

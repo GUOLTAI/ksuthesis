@@ -1,0 +1,137 @@
+KSUThesis 许可与使用说明（LICENSE）
+====================================
+
+工程名：KSUThesis —— 喀什大学本科毕业论文 LaTeX 模板（理科）
+当前版本：1.0.0（正式版）
+本派生版维护者：GUOLT <KSUThesisZiZhi@163.com>
+
+⚠️ 本工程采用【分层授权】：不同文件归属不同权利人、适用不同条款。
+   请按下面的表逐项对应，不要笼统地把整包当作一个许可。
+
+
+一、本工程由哪些文件组成（LPPL 1.3c 要求声明 Work 的范围）
+----------------------------------------------------------
+  · 类文件与样式模块：ksuthesis.cls、ksu/ksu-*.sty
+  · 骨架与脚本：main.tex、chapters/*.tex、misc/*.tex、misc/ref.bib、
+    probe.tex、probe-heading.tex、probe-longtable.tex、verify.py、
+    pack_source.py、latexmkrc、.gitignore、AGENTS.md、README.md
+  · 文档：manual.pdf、本文件 LICENSE、lppl-1.3c.txt
+  · 随包附带的第三方参考文献样式（未修改）：gb7714-2025.bbx、gb7714-2025.cbx
+  · 学校素材：images/*（校徽校名）、misc/1_originality.pdf（学校下发的声明页原件）
+  · ⚠️ 本工程【不含任何字体文件】：学校指定的华文新魏（STXinwei）与华文行楷
+    （STXingkai）是 SinoType 华文系商业字体，未经版权方授权不得随模板再分发，
+    模板改为**自动调用使用者本机已安装的字体**（详见第二节第 4 条）。
+
+
+二、各部分适用的许可
+--------------------
+1) 类文件与样式模块（ksuthesis.cls、ksu/ksu-*.sty）
+   派生自开源项目 BIThesis 的 bithesis.cls
+   （上游仓库：https://github.com/BITNP/BIThesis ，
+    直接基底为官方 v3.8.12（2026-05-28）Release 的 undergraduate-thesis.zip：
+    https://github.com/BITNP/BIThesis/releases/tag/v3.8.12 ）
+   （Copyright (C) 2020–2026 Net Pioneer Association of BIT and any individual
+   authors listed in the documentation），**仍是 LPPL 1.3c 或更新版本**。
+   LPPL 1.3c 全文见同目录的 lppl-1.3c.txt，或
+   https://www.latex-project.org/lppl/lppl-1-3c.txt
+
+2) 声明为公有领域的文件（main.tex 等，文件头写明
+   “no copyright assigned and is placed in the Public Domain”）
+   **CC0-1.0 / 公有领域**，可自由使用、修改、再分发。
+   CC0-1.0 全文见 https://creativecommons.org/publicdomain/zero/1.0/
+
+3) 本工程其余原创文件（chapters/、misc/*.tex、脚本、AGENTS.md、README.md、
+   manual.pdf、本 LICENSE）
+   由本派生版维护者 GUOLT 按 **CC0-1.0 / 公有领域** 释出，
+   可自由使用、修改、再分发，无需署名。
+
+4) 学校指定字体 —— 【本工程不附带，也不属于上述许可范围】
+   · 学校硬性要求：封面论文题目用**华文新魏**（STXinwei）、页眉用**华文行楷**
+     （STXingkai），不得改用其它字体（含各种开源字体）。
+   · 这两个字体是 SinoType 华文系**商业字体**，随 Windows/Office 授权在本机
+     使用，**未经版权方授权不得再分发** —— 因此本工程**不包含**它们的字体文件。
+   · 模板的做法是：① 先找工程目录里使用者自己放入的 TTF；② 再找本机已安装的
+     同名字体；③ 都没有时**报错中止编译**，并写出 font-missing-report.txt
+     （首行写明「非模板问题」，可整份复制给任意 AI 求得解决方案）。
+   · 使用者获取字体的合规途径：本机已装 Office / WPS（自带）；安装 WPS 个人
+     免费版；从自己装有 Office 的电脑复制字体文件安装；或把合法持有的 TTF
+     放进工程目录自用。**请勿把字体文件随模板转发给他人。**
+
+5) 学校素材 —— 【不属于上述许可范围】
+   images/kashi-logo-name.png、images/kashi-logo-header.jpg、
+   misc/1_originality.pdf：喀什大学校徽、校名及学校下发的声明页原件，
+   **版权归喀什大学所有**；仅限校内同学撰写学位论文时使用，不得作他用。
+
+
+6) 随包附带的 GB/T 7714—2025 参考文献样式文件（gb7714-2025.bbx、gb7714-2025.cbx）
+   来自 CTAN 宏包 biblatex-gb7714-2015 v1.1x（2026-06-10），作者/维护者：胡振震（Hu Zhenzhen，
+   <hzzmail@163.com>）。文件原样复制、未作修改，适用 **LaTeX Project Public License 1.3c
+   或更新版本**（全文见同目录 lppl-1.3c.txt）。随包附带的原因：部分 TeX Live 2026 初始安装
+   仅含 2025-06-10 v1.1v 早期版本，随包附带可保证跨机器编译出一致的 GB/T 7714—2025 著录格式。
+
+三、派生作品的说明（LPPL 1.3c 要求的修改声明）
+---------------------------------------------
+本工程的类文件是对 bithesis.cls 的**修改版（派生作品）**，不是上游原始文件。
+按 LPPL 1.3c 的要求，已做到：
+
+  · **改名**：bithesis.cls → ksuthesis.cls；\ProvidesExplClass 亦指向新名；
+  · **不以上游名义发布**：本工程为学生自制模板，非 BIThesis 官方发布物，
+    也非喀什大学官方发布物；
+  · **保留上游声明**：ksuthesis.cls 头部的上游版权与许可声明原样保留；
+  · **声明修改内容**：本派生版相对上游的主要改动为 ——
+      ① 按《喀什大学本科生毕业论文撰写格式（理科）》重标全部版式
+         （页边距、字号行距、页码分段、页眉、图表与公式编号、三线表、题注等）；
+      ② 文档类拆分为 ksu/ 下的十个模块；
+      ③ 新增封面/摘要/页眉的喀大定制（封面信息栏、全角罗马页码字形等）；
+      ④ 新增验收与打包工具链（verify.py、pack_source.py、probe*.tex）
+         与使用手册 manual.pdf；
+      ⑤ **不再随包附带学校指定的两个商业字体**（华文新魏 / 华文行楷），
+         改为在编译时自动调用使用者本机已安装的字体：找不到就报错并写出
+         font-missing-report.txt（首行「非模板问题」，可整份交给任意 AI 求解），
+         使用者也可显式开启 style/allowMissingFonts 临时回落排版；
+      ⑥ 1.8 测试版起：由类文件加载 `longtable` 以支持跨页长表（此前手册教了用法
+         但未加载）、`\headheight` 按实测改为 29.61916pt、修正验收脚本中
+         按字号判定章标题与标题间距判据、清理上游遗留的示例默认值；
+      ⑦ 1.8 测试版起：**删除上游 BIThesis 的研究生学位论文分支** —— 只保留
+         `bachelor` / `bachelor_translation` / `bachelor_english` 三个本科
+         论文类型；研究生封面、中英文题名页、封底及其专用键值与标签常量
+         均已移除。本工程只服务喀什大学本科毕业论文。
+      ⑧ 1.9 测试版（2026-12-26）：按《格式》复核后的符合性修复 —— 摘要/Abstract
+         标题后补「空一行」、关键词行恢复 2 字符首行缩进、英文摘要首段恢复缩进、
+         编号标题取消伪粗（与无编号标题统一为常规黑体）、标题编号与标题间距
+         与目录条目缩进按官方样张词盒重标、英文关键词标签改 `Key words:`；
+         **封面论文题目加下划线**（官方封面 `<w:u single/>` 本有，初版漏做；用
+         `\CJKunderline*` 关闭标点跳过，标点下方连续不断开）；
+         `verify.py` 新增 9 项校验（共 50 项），一级标题间距探针按去伪粗后的字体
+         度量重标；README 补「更新纪事」小节。
+      ⑨ 1.0.0 正式版（2026-12-26）：正式版启用三段版本号 1.0.0（此前 1.1–1.9 及其分支、补丁均为测试版）；
+         参考文献著录由 GB/T 7714—2015 正式升级为 GB/T 7714—2025，biblatex 样式改为 `gb7714-2025`
+         并随包附带官方未改动的 `gb7714-2025.bbx/.cbx`（LPPL 1.3c），开启 `doi=true`、`url=true`；
+         `pack_source.py` 按完整三段版本号命名与断言；使用手册 `manual.pdf` 同步重编为 1.0.0 正式版。
+         版心、页边距、页眉几何、字号行距等版式参数均未改动。
+
+  上游维护者 Feng Kaiyu 维护的是原始项目 bithesis，**不对本派生版负责**。
+  本派生版的维护者是 **GUOLT <KSUThesisZiZhi@163.com>** —— 有问题请发给这个
+  地址，不要拿去打扰上游作者。
+
+
+四、关于「使用范围」的分层豁免（重要）
+--------------------------------------
+本工程随附文档中有「仅供校内同学参考使用」等表述，那是针对**本工程的原创
+部分与第三方素材**说明使用场景的，其含义是：
+
+  · **不覆盖 LPPL 覆盖的类文件与样式模块（ksuthesis.cls、ksu/*.sty）**。
+    这部分仍严格适用 LPPL 1.3c：你可以自由分发、修改、再分发，
+    不受「仅供校内」「禁止售卖」等表述的限制 —— 因为按 LPPL 1.3c 的规定，
+    分发时不得给该部分附加额外限制。
+  · 模板**免费提供**，允许在校内同学之间自由转发。
+  · 若你是在付费途径获得本模板，那与作者无关：可向喀什大学相关部门反映，
+    也可直接邮件告知作者 <KSUThesisZiZhi@163.com>。
+
+
+五、三条红线
+------------
+  1. 不得删除或伪造上游作者的版权与许可声明；
+  2. 不得以 BIThesis 或喀什大学的官方名义发布本工程；
+  3. 本工程按「现状」提供，不附带任何明示或默示的担保；作者不对因使用本
+     模板导致的论文格式审查结果承担责任。一切版式要求以学校正式文件为准。

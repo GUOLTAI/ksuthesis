@@ -1,0 +1,34 @@
+%%
+%% ksuthesis 模块：顶层键值与选项处理
+%%
+\ProcessKeysOptions { ksuthesis / option }
+% 本科模板：不隐藏封面；盲审时隐藏致谢标题（原来这里按论文类型分派，
+% 研究生分支已删除，故直接写成本科取值）。
+\keys_set:nn {ksuthesis} {
+  cover / hideCoverInPeerReview = true,
+  acknowledgements / showTitleInPeerReview = false,
+}
+
+% 本科模板里唯一需要「自动填值」的是专业标签的文案（const/info/major）。
+% 研究生分支（const/info/degree 按 academic/professional 分派）已删除。
+\cs_new_protected:Npn \__ksuthesis_resolve_auto_values: {
+  \tl_if_eq:NnT \g__ksuthesis_const_info_major_tl {\c__ksuthesis_auto_tl}
+    {
+      \keys_set:nn {ksuthesis} {const/info/major = \__ksuthesis_get_const:n {major}}
+    }
+}
+\__ksuthesis_if_thesis_english:T {
+  \PassOptionsToClass{scheme=plain}{ctexbook}
+}
+\bool_if:NT \g__ksuthesis_blind_mode_bool {
+  \bool_set_false:N \g__ksuthesis_twoside_bool
+}
+\bool_if:NTF \g__ksuthesis_twoside_bool {} {
+  \PassOptionsToClass{oneside}{ctexbook}
+}
+\PassOptionsToClass{openany}{ctexbook}
+\DeclareOption*{
+  \PassOptionsToClass{\l__ksuthesis_options_to_ctex_tl}{ctexbook}
+}
+\PassOptionsToPackage{quiet,AutoFakeBold=\g__ksuthesis_auto_fake_bold_tl,AutoFakeSlant}{xeCJK}
+\ProcessOptions\relax

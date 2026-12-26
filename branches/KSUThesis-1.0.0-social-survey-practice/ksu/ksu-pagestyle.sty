@@ -1,0 +1,43 @@
+%%
+%% ksuthesis（社会调查/社会实践分支）模块：页眉页脚
+%%
+% 【本分支以班主任下发的《社会调查/社会实践论文模板.docx》为准】
+%   页眉与 1.9 主线（「本科毕业论文」+ 校徽 + 一条复合线）完全不同，Word 模板为：
+%     · 校徽（圆形，高 0.923cm = 26.16pt）在最左，与版心左沿齐（x=77.20pt）；
+%     · 第 1 行「学 士 学 位 论 文」：华文行楷、五号（10.5pt）、加粗，左起 x≈105pt；
+%     · 第 2 行「BACHELOR'S THESIS」：Times New Roman、小五（9pt）、加粗；
+%     · 两行下方一条 thinThickSmallGap 复合线：粗线 3.0pt + 间隙 0.72pt + 细线 0.48pt，
+%       x = 75.12..520.08pt（比版心 76.54..518.78 左右各多约 1.4pt）。
+%   以上坐标均由 Word 导出的 PDF 在 300dpi 下实测（见 BRANCH.md 的实测表）。
+%   页眉出现在除封面外的每一页（摘要/Abstract/目录/正文/参考文献/附录/致谢）。
+%   实现：TikZ overlay 按纸张左上角绝对定位，fancyhdr 只负责在每页触发它。
+\fancypagestyle{ksuthesis}{
+  \fancyhf{}
+  % 复合线自己画（绝对坐标），不用 fancyhdr 的 \headrule
+  \renewcommand{\headrulewidth}{0bp}
+  \fancyhead[L]{%
+    \smash{\begin{tikzpicture}[remember~picture,overlay]
+      % 校徽：实测墨迹 x=77.20..103.36、y=43.92..70.08（26.16pt 见方）
+      \node[anchor=north~west,inner~sep=0,outer~sep=0]
+        at ([xshift=76.96bp,yshift=-43.72bp]current~page.north~west)
+        {\includegraphics[height=26.16bp,width=26.16bp]{images/ksu-logo-header.png}};
+      % 第 1 行：学 士 学 位 论 文（华文行楷 10.5pt 加粗；字间真实空格 0.5em）
+      \node[anchor=base~west,inner~sep=0,outer~sep=0]
+        at ([xshift=105.0bp,yshift=-52.04bp]current~page.north~west)
+        {\xingkai\bfseries\fontsize{10.5bp}{12bp}\selectfont
+         \tl_use:N \l__ksuthesis_style_head_tl};
+      % 第 2 行：BACHELOR'S THESIS（Times New Roman 9pt 加粗）
+      \node[anchor=base~west,inner~sep=0,outer~sep=0]
+        at ([xshift=104.9bp,yshift=-69.0bp]current~page.north~west)
+        {\rmfamily\bfseries\fontsize{9bp}{10bp}\selectfont
+         \tl_use:N \l__ksuthesis_style_head_en_tl};
+      % 复合线：粗线 y=71.76..74.76（3.0pt）、间隙 0.72pt、细线 y=75.48..75.96（0.48pt）
+      \fill[black] ([xshift=75.12bp,yshift=-71.76bp]current~page.north~west)
+        rectangle ([xshift=520.08bp,yshift=-74.64bp]current~page.north~west);
+      \fill[black] ([xshift=75.12bp,yshift=-75.60bp]current~page.north~west)
+        rectangle ([xshift=520.08bp,yshift=-76.08bp]current~page.north~west);
+    \end{tikzpicture}}%
+  }
+  % 页码：Times New Roman 9pt（小五）居中（Word footer: sz=18 半磅 = 9pt）
+  \fancyfoot[C]{\rmfamily\fontsize{9bp}{10bp}\selectfont\thepage}
+}

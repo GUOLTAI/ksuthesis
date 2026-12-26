@@ -1,0 +1,220 @@
+%%
+%% ksuthesis 模块：摘要、结论
+%%
+\DeclareDocumentCommand \MakeTOC {}
+{
+    {
+
+        % 喀大：目录条目 = 宋体小四、段前段后 0 行、行距 1.25 倍 → 与正文同一标定值
+        \renewcommand{\baselinestretch}{1.3491}
+
+      % 喀大：目录只显示到三级标题（章 / 节 / 小节 → tocdepth = 2）
+      \setcounter{tocdepth}{2}
+
+      % 【社会调查/社会实践分支】Word 模板的目录页【照常显示页码】（罗马数字 III）：
+      %   摘要 = I、Abstract = II、目录 = III（frontmatter 统一 \pagenumbering{Roman}，
+      %   此处不再 gobble，也不重置页码，继续接排）。
+      \renewcommand{\ksuthesis@pagefoot}{\thepage}
+
+      % 目录标题必须居中：一级（编号）标题的基样式已改为左对齐，这里覆盖回来
+      % 1.9：字重与其它无编号章标题统一（中文常规黑体、英文加粗），不再写死 \bfseries
+      \ctexset{ chapter/format = { \__ksuthesis_title_font: \__ksuthesis_unnumchapter_style: \centering \zihao{-3} } }
+
+      % 自定义目录样式
+      \cs_set:Npn \contentsname {
+        % 喀大：「目　录」标题 = 小三黑体、居中、单倍行距（段前后 0.5 行由 ctex 标题间距承担）
+        \zihao{-3}\linespread{1}\selectfont
+        { \__ksuthesis_unnumchapter_style: \__ksuthesis_title_font: \l__ksuthesis_toc_title_tl }
+        % 上面这行标题与目录正文之间，ctex 会按「章标题 afterskip」留白；
+        % -8pt 是把该留白校准到规范要求的「段后 0.5 行」。
+        \vspace{-8pt}
+        % 规范目录样例在标题与第一条目录项之间另有一整行空行：
+        %         目    录
+        %         （目录标题格式：小三黑体，居中，单倍行距，段前、段后 0.5 行）
+        %         （空一行）                ← 就是这一行
+        %         摘要 ·············· 2
+        %         该空行跟随目录正文样式（宋体小四、行间距 1.25 倍），
+        %         故高度 = 正文行高 19.5pt（小四 12pt × 1.25 × Word 行高系数 1.3），
+        %         与本环境 \baselinestretch 是同一个标定值，改行距时须同步：
+        %         本科 1.3491 → 19.5pt；研究生 1.56 → 24.3pt。
+         \vspace{19.5pt}
+      }
+
+      \bool_if:NTF \l__ksuthesis_add_toc_to_toc_bool {
+        % 添加「目录」本身到目录中，同时自动添加书签
+        % 此处必须有`\phantomsection`，不然 hyperref 会把链接指向之前摘要的标题。
+        \phantomsection
+        \addcontentsline{toc}{chapter}{\l__ksuthesis_toc_title_tl}
+      } {
+        % 手动添加目录书签
+        \currentpdfbookmark{\l__ksuthesis_toc_title_tl}{ch:toc}
+      }
+
+      % 制作目录
+      \tableofcontents
+
+      % 单独成页
+      \clearpage
+    }
+  }
+% ============================================================================
+% 1.9 起：摘要 / Abstract 标题与正文首行之间补足「空一行」
+%
+%   规范·摘要页：「（摘要标题格式：…段前、段后各 0.5 行）」「（空一行）」
+%   —— 标题段后 0.5 行之外，还要再空一整行（正文行高 19.5pt）。
+%   1.8 实测（_audit，300dpi）：摘要标题墨底→正文首行墨顶 19.5pt、
+%   Abstract 17.6pt，均只排到「段后 0.5 行 + 1mm」，缺约一行。
+%   标定目标：与目录标题后（28.2pt）同量级，取 28.2 ± 1pt。
+%   下面两个常数是「段后 0.5 行之外额外补的空白」，数值由实测回调得到：
+%     · 中文摘要：\vspace*{1mm}（2.85pt）加到 11.5pt → 实测 19.5 → 28.2pt；
+%     · Abstract：1.8 原本无任何补白，补 10.5pt → 实测 17.6 → 28.2pt。
+%   若改正文行距（\linespread），这两处需一并重标。
+% ============================================================================
+\dim_new:N \l__ksuthesis_abstract_aftertitle_skip_dim
+\dim_set:Nn \l__ksuthesis_abstract_aftertitle_skip_dim { 11.5pt }
+\dim_new:N \l__ksuthesis_abstract_en_aftertitle_skip_dim
+\dim_set:Nn \l__ksuthesis_abstract_en_aftertitle_skip_dim { 10.5pt }
+
+\NewDocumentEnvironment {abstract} {}
+{
+
+    \cleardoublepage
+    % 摘要行距：喀大要求段前段后 0 行、行距 1.25 倍（同正文 19.5pt）
+    \linespread{1.3491}\selectfont
+
+    % Word 模板的中文摘要页【没有】论文题目行——页面第一行就是「摘　要」。
+    %             故标题上方不排论文题目。
+
+    \ctexset{
+      chapter/numbering = false,
+    }
+
+      % 喀大：摘要标题 = 黑体小三、居中、段前段后各 0.5 行、单倍行距（不加粗）
+      \ctexset{
+        chapter/format = {\__ksuthesis_title_font: \centering \zihao{-3}\linespread{1}\selectfont},
+        chapter/titleformat = {\textmd},
+      }
+
+    \__ksuthesis_if_thesis_english:T {
+      % 英文模板中，ctex 不会自动调整中文摘要的首行缩进，需手动调整
+      \ctexset{ autoindent = 2 }
+    }
+
+    % 摘要对页数很敏感，标题上下间距应有弹性。
+    % 喀大要求：摘要标题段前、段后各 0.5 行 → 取 0.5\baselineskip（此时正文行距 19.5pt，即约 9.75pt）
+    \ctexset{ chapter = {
+      fixskip = false,
+      beforeskip = 0.5\baselineskip,
+      afterskip = 0.5\baselineskip,
+    } }
+
+    {
+      \__ksuthesis_same_page:
+
+      % 硕博写论文题目，本科写“摘要”
+
+        \tl_set:Nn \l_tmpa_tl {\c__ksuthesis_label_abstract_tl}
+
+      \bool_if:NTF \l__ksuthesis_add_abstract_to_toc_bool {
+        \chapter[\c__ksuthesis_label_abstract_tl]{\l_tmpa_tl}
+      } {
+        \currentpdfbookmark{\c__ksuthesis_label_abstract_tl}{ch:abstract}
+        \chapter*{\l_tmpa_tl}
+      }
+    }
+    % 1.9：标题段后 0.5 行之外，再补「空一行」（标定值见文件内常量说明）
+    \vspace*{\dim_use:N \l__ksuthesis_abstract_aftertitle_skip_dim}
+    \par
+
+  }
+{
+    \par
+    % 摘要对页数很敏感，关键词上方间距应有弹性
+    \vspace{4ex minus 4ex}
+    % 1.9：去掉 \noindent —— 规范样例的关键词行首行缩进 2 字符
+
+      % 关键词：标签「关键词」黑体小四，冒号后的内容宋体小四
+      {\heiti\zihao{-4}\c__ksuthesis_label_keywords_tl}%
+      {\songti\zihao{-4}\l__ksuthesis_value_keywords_tl}\par
+
+    \newpage
+  }
+\NewDocumentEnvironment {abstractEn} {}
+{
+    % 英文摘要行距同中文摘要：19.5pt
+    \linespread{1.3491}\selectfont
+
+      % 喀大：英文题目 = Times New Roman、小三、加粗、居中、段前段后各 0.5 行、单倍行距
+      %（不用黑体 + 三号，按喀大要求为 TNR 小三加粗）
+      \begin{center}
+        \vspace*{-2bp}
+        {\linespread{1}\selectfont\zihao{-3}\bfseries\l__ksuthesis_value_title_en_tl\par}
+      \end{center}
+      \vspace*{0.5\baselineskip}
+
+    \ctexset{
+      chapter/numbering = false,
+    }
+
+      % 喀大：Abstract 标题 = Times New Roman、小三、加粗、居中、段前后各 0.5 行、单倍行距
+      %（Latin 文字不受 \heiti 影响，天然就是正文的 Times New Roman）
+      \ctexset {
+        chapter/format = {\centering \zihao{-3}\bfseries\linespread{1}\selectfont},
+        chapter/titleformat = {},
+      }
+
+    % 摘要对页数很敏感，标题上下间距应有弹性。
+    % 喀大要求：标题段前、段后各 0.5 行
+    \ctexset{ chapter = {
+      fixskip = false,
+      beforeskip = 0.5\baselineskip,
+      afterskip = 0.5\baselineskip,
+    } }
+
+    {
+      \__ksuthesis_same_page:
+
+      % 硕博写论文题目，本科写“Abstract”
+
+        \tl_set:Nn \l_tmpa_tl {\c__ksuthesis_label_abstract_en_tl}
+
+      \bool_if:nTF {\l__ksuthesis_add_abstract_en_to_toc_bool} {
+        \chapter[\c__ksuthesis_label_abstract_en_tl]{\l_tmpa_tl}
+      } {
+        \currentpdfbookmark{\c__ksuthesis_label_abstract_en_tl}{ch:abstract:en}
+        \chapter*{\l_tmpa_tl}
+      }
+    }
+    % 1.9：Abstract 标题后同样补「空一行」；末尾的 \par 还负责复位
+    % \chapter 之后的 \@afterindentfalse —— 1.8 英文摘要首段因此不缩进，
+    % 补 \par 后首段与中文摘要一致（首行缩进 2 字符）。
+    \vspace*{\dim_use:N \l__ksuthesis_abstract_en_aftertitle_skip_dim}
+    \par
+  }
+{
+    % 摘要对页数很敏感，关键词上方间距应有弹性
+    \par\vspace{3ex minus 3ex}
+
+      % 「Key words」加粗，冒号后的关键词内容不加粗；均 Times New Roman 小四
+      \textbf{\zihao{-4}\c__ksuthesis_label_keywords_en_tl}%
+      {\zihao{-4}\l__ksuthesis_value_keywords_en_tl}\par
+
+    \newpage
+  }
+
+% ============================================================================
+% 防呆：\keywords / \keywordsEn
+%
+%   使用者（以及写论文的 AI）很自然会想在 abstract 环境里写 \keywords，
+%   但本模板【没有】这两个命令 —— 关键词由 abstract / abstractEn 环境在末尾
+%   自动输出，内容取自 main.tex 的 info.keywords / info.keywordsEn。
+%   未定义的话会直接抛 "! Undefined control sequence." 并把编译打断，
+%   报错信息也指不到「关键词该写在哪」。（这是实测一篇真实论文时踩到的。）
+%   故这里定义成 no-op 并给一条明确提示：编译继续，用户知道该改哪里。
+% ============================================================================
+\providecommand{\keywords}{\ClassWarning{ksuthesis}{%
+  \string\keywords\space 不是模板命令：中文关键词请在~main.tex~的~info.keywords~里填，%
+  会由~abstract~环境自动输出；本次调用已忽略。}}
+\providecommand{\keywordsEn}{\ClassWarning{ksuthesis}{%
+  \string\keywordsEn\space 不是模板命令：英文关键词请在~main.tex~的~info.keywordsEn~里填；%
+  本次调用已忽略。}}

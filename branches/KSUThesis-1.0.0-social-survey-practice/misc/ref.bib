@@ -1,0 +1,118 @@
+%%
+% 喀什大学本科毕业论文 LaTeX 模板 —— 参考文献数据（BibTeX）
+% 著录标准：GB/T 7714—2025《信息与文献 参考文献著录规则》（顺序编码制）
+% This file has no copyright assigned and is placed in the Public Domain.
+%%
+%
+% 用法：
+%   ① 把文献按下面的格式加进来；
+%   ② 在正文需要处写 \upcite{键名}（上标 [n]，不要用行内 \cite）；
+%   ③ 键名自己起，中英文均可，只要与正文引用一致。
+%
+% 注意：喀大要求参考文献【不少于 10 条】，正文引用序号与文献表序号一致。
+%
+% 【2025 与 2015 的关键差异】（本模板已配置 gb7714-2025 + doi=true + url=true）：
+%   1. 西文作者：姓只首字母大写、名可缩写，如 author={Einstein, Albert} 会排成
+%      `Einstein A'；请勿写成全大写 EINSTEIN（gbnamefmt=lowercase 保持 bib 原样）。
+%      汉语拼音姓名建议名写全称，如 Zhang Weidong → Zhang Weidong。
+%   2. 载体标识 [J/OL]、[EB/OL]、[PP/OL]、[DS/OL]：2025 规定 OL 资源 URL 为必备。
+%      填写 url（以及 doi）后样式自动判为 OL 并输出 /OL；URL 中已含 DOI 时不必
+%      另填 doi 字段。网页/预印本保留 urldate（引用日期），正式在线期刊不强制。
+%   3. 其他题名信息（副标题）：有则必备，直接在 title 中用冒号分隔即可。
+%   4. 学位论文/图书的引用页码：有则必备，写 pages 字段。
+%   5. 标准文献 @standard：2025 已简化，只需 title（含标准号）等，无需作者/出版地。
+%   6. 只有纸质印刷信息、无 url/doi 的期刊仍自动排为 [J]；想按纸质著录就不要
+%      在 .bib 里给纯纸本条目填 doi/url（带 doi 而无 url 时样式会判为 [J/OL]）。
+%
+% 字段速查：
+%   author / title / journaltitle / location / publisher / school / year /
+%   date / volume / number / pages / url / urldate / doi / language / eprinttype
+%   language 可写 {zh} 提示中文；网页日期完整时用 date={2026-06-17}。
+%%
+
+% ---- 中文期刊论文（纸本 [J]）----
+% @article{键名,
+%   author       = {张三 and 李四},
+%   title        = {论文标题: 副标题示例},
+%   journaltitle = {期刊名称},
+%   year         = {2026},
+%   volume       = {10},
+%   number       = {2},
+%   pages        = {1--10},
+%   language     = {zh},
+% }
+
+% ---- 西文期刊论文（注意首字母大写，勿全大写）----
+% @article{键名,
+%   author       = {Einstein, Albert and Knuth, Donald E.},
+%   title        = {Paper title: subtitle if any},
+%   journaltitle = {Journal Name},
+%   year         = {2025},
+%   volume       = {12},
+%   number       = {3},
+%   pages        = {100--120},
+% }
+
+% ---- 在线期刊论文 [J/OL]（必须给 url；URL 不含 DOI 时建议同时给 doi）----
+% @article{键名,
+%   author       = {陈建军},
+%   title        = {从数字地球到智慧地球},
+%   journaltitle = {国土资源导刊},
+%   year         = {2010},
+%   volume       = {7},
+%   number       = {10},
+%   pages        = {93},
+%   url          = {https://example.org/article/123},
+%   doi          = {10.3969/j.issn.1672-5603.2010.10.038},
+%   language     = {zh},
+% }
+
+% ---- 中文图书 [M] / 学位论文 [D] ----
+% @book{键名,
+%   author    = {张伯伟},
+%   title     = {书名},
+%   edition   = {2},
+%   location  = {南京},
+%   publisher = {江苏古籍出版社},
+%   year      = {2020},
+%   pages     = {288},
+%   language  = {zh},
+% }
+% @phdthesis{键名,
+%   author   = {Last, First},
+%   title    = {Thesis title},
+%   location = {City},
+%   school   = {University Name},
+%   year     = {2024},
+%   pages    = {18},
+% }
+
+% ---- 网页 [EB/OL]（引用日期 urldate 建议保留）----
+% @online{键名,
+%   author  = {机构或个人作者},
+%   title   = {网页标题},
+%   date    = {2026-06-17},
+%   urldate = {2026-12-26},
+%   url     = {https://example.org/news/1},
+%   language = {zh},
+% }
+
+% ---- 预印本 [PP/OL]（eprinttype 写平台名，会输出在平台位置）----
+% @preprint{键名,
+%   author    = {Zhang, Weidong},
+%   title     = {Preprint title},
+%   date      = {2026-04-11},
+%   eprinttype = {arXiv},
+%   urldate   = {2026-12-26},
+%   url       = {https://arxiv.org/abs/2601.01234},
+% }
+
+% ---- 数据集 [DS/OL] / 标准 [S] ----
+% @dataset{键名,
+%   author = {王五}, title = {数据集名称}, year = {2025},
+%   publisher = {科学数据银行}, url = {https://doi.org/10.1234/data.5678},
+%   language = {zh},
+% }
+% @standard{键名,
+%   title = {ISO 4: 1997 Information and documentation},
+% }

@@ -1,0 +1,35 @@
+% ============================================================
+% ksuthesis 自检探针（开发用）
+% ------------------------------------------------------------
+% 编译时在终端打印版式关键数值，用于【量化】验证页边距/行距/缩进，
+% 避免靠肉眼估计。
+%
+% 分别在 document 开始、frontmatter / mainmatter / backmatter 之后各报一次，
+% 因为这几个命令会各自改写行距。
+%
+% 用法：由 main.tex 通过 \IfFileExists{probe.tex}{\input{probe.tex}}{} 引入。
+%       不需要时直接删除本文件（或注释掉 main.tex 那一行），不影响正文。
+%
+% 单位换算：1cm = 28.45274pt，1bp = 1.00375pt，1in = 72.27pt
+% ============================================================
+\NewDocumentCommand \ksutProbe { m }
+  {%
+    \typeout{}%
+    \typeout{===== KSUT PROBE [ #1 ] =====}%
+    \typeout{[纸张]     paperwidth  = \the\paperwidth,  paperheight = \the\paperheight}%
+    \typeout{[版心]     textwidth   = \the\textwidth,  textheight = \the\textheight}%
+    \typeout{[页边距]   left   = \the\dimexpr 1in+\oddsidemargin\relax}%
+    \typeout{[页边距]   right  = \the\dimexpr \paperwidth-1in-\oddsidemargin-\textwidth\relax}%
+    \typeout{[页边距]   top    = \the\dimexpr 1in+\topmargin+\headheight+\headsep\relax}%
+    \typeout{[页边距]   bottom = \the\dimexpr \paperheight-1in-\topmargin-\headheight-\headsep-\textheight\relax}%
+    \typeout{[页眉页脚] headheight = \the\headheight, headsep = \the\headsep, footskip = \the\footskip}%
+    \typeout{[行距]     baselineskip = \the\baselineskip}%
+    \typeout{[缩进]     parindent    = \the\parindent}%
+    \typeout{[页码]     thepage = \thepage, style = \ifnum\value{page}=0\else\thepage\fi}%
+    \typeout{========================}%
+    \typeout{}%
+  }
+\AddToHook{begindocument/end}{\ksutProbe{begin document}}
+\AddToHook{cmd/frontmatter/after}{\ksutProbe{after frontmatter（摘要段）}}
+\AddToHook{cmd/mainmatter/after}{\ksutProbe{after mainmatter（正文段）}}
+\AddToHook{cmd/backmatter/after}{\ksutProbe{after backmatter（后置段）}}

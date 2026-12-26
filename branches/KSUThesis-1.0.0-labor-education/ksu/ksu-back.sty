@@ -1,0 +1,533 @@
+%%
+%% ksuthesis 模块：参考文献、附录、致谢、符号表
+%%
+\NewDocumentEnvironment {conclusion} { O{} }
+{
+    \group_begin:
+    % 解析传入参数
+    \keys_set:nn { ksuthesis-internal / conclusion } {
+      title = \__ksuthesis_if_thesis_english:TF {
+        \c__ksuthesis_label_conclusion_en_tl
+      } {
+        \c__ksuthesis_label_conclusion_tl
+      },
+    }
+    \keys_set:nn { ksuthesis-internal / conclusion } { #1 }
+
+    \ctexset{
+      section/number = \arabic{section}
+    }
+
+    \chapter{\l__ksuthesis_internal__conclusion__title_tl}
+    \group_end:
+  }
+{}
+\NewDocumentEnvironment {bibprint} {}
+{
+    % 参考文献条目 = 小 4 号宋体、行距 18 磅
+    \renewcommand*{\bibfont}{\zihao{-4}}
+    % 设置参考文献各个项目之间的垂直距离为 0
+    \setlength{\bibitemsep}{0ex}
+    \setlength{\bibnamesep}{0ex}
+    \setlength{\bibinitsep}{0ex}
+
+      % 行距 18 磅 = 1.2454 × ctex 小四基准 14.4540pt（标定依据见 \mainmatter 处注释）
+      \renewcommand{\baselinestretch}{1.2454}
+
+    % 设置参考文献顺序标签 `[1]` 与文献内容 `作者. 文献标题...` 的间距
+    \setlength{\biblabelsep}{1.7mm}
+
+    \bool_if:NF \l__ksuthesis_style_bibliography_indent_bool {
+      % 设置参考文献后文缩进为 0（与 Word 模板保持一致）
+      % See: 如何修参考文献表的缩进？https://github.com/hushidong/biblatex-gb7714-2015
+      % https://github.com/hushidong/biblatex-gb7714-2015/blob/b66344b/README.md?plain=1#L670-L692
+      \cs_set:Npn \itemcmd {
+        \settowidth{\lengthid}{\mkgbnumlabel{\printfield{labelnumber}}}
+        %%这里是所做的调整，以下两句通过调整\lengthid来调整缩进
+        \setlength{\lengthid}{0pt}
+        \addtolength{\lengthid}{-\biblabelsep}
+        \setlength{\lengthlw}{\textwidth}
+        \addtolength{\lengthlw}{-\lengthid}
+        \addvspace{\bibitemsep}%恢复\bibitemsep的作用
+        \hangindent\lengthid
+        \leavevmode\mkgbnumlabel{\printfield{labelnumber}}%
+        \hspace{\biblabelsep}
+      }
+    }
+
+    \__ksuthesis_if_thesis_english:TF {
+      \chapter{\c__ksuthesis_label_reference_en_tl}
+    } {
+      \chapter{\c__ksuthesis_label_reference_tl}
+    }
+  }
+{}
+\NewDocumentEnvironment {appendices} {}
+{
+    % Used in chapter, ToC.
+    \tl_new:N \l__ksuthesis_appendix_plain_label_tl
+    % Used before reference label.
+    \tl_new:N \l__ksuthesis_appendix_default_title_tl
+
+    \__ksuthesis_if_thesis_english:TF {
+      \tl_set:Nn \l__ksuthesis_appendix_plain_label_tl {\c__ksuthesis_label_appendix_prefix_en_tl}
+      \tl_set:Nn \l__ksuthesis_appendix_default_title_tl {\c__ksuthesis_label_appendix_en_tl}
+    } {
+      \tl_set:Nn \l__ksuthesis_appendix_plain_label_tl {\c__ksuthesis_label_appendix_prefix_tl}
+      \tl_set:Nn \l__ksuthesis_appendix_default_title_tl {\c__ksuthesis_label_appendix_tl}
+    }
+
+    \bool_if:NTF \l__ksuthesis_appendices_chapter_level_bool {
+      % 使用以「chapter」为顶层的附录格式
+
+      % 仅设置 \setcounter{chapter}{0} 时，pdf 目录会索引到正文章节。
+      % 因此，需要使用 \appendix 重置计数器，并将附录后面的
+      % 几个章节视为特殊的附录页。
+      \appendix
+
+      \ctexset{
+        chapter/numbering = true,
+        chapter/name = {},
+        chapter/number = \l__ksuthesis_appendix_plain_label_tl\hspace{1ex}\Alph{chapter},
+        section/number = \Alph{chapter}. \arabic{section},
+        subsection/number = \Alph{chapter}. \arabic{section}. \arabic{subsection},
+      }
+      % 硕博模板从2026年3月开始，要求附录编号与标题间换行
+
+      \cs_set:Npn \thechapter {
+        \Alph{chapter}
+      }
+    } {
+      % 使用以「section」为顶层的附录格式
+
+      % 因为不需要用到 chapter counter, 所以直接加一即可。
+      \stepcounter{chapter}
+      \setcounter{section}{0}
+      % （与上面方法至少用一个）
+      % 需要让 section 在 pdf bookmark 中输出字母而不是数字。
+      % 详见 hyperref 代码。
+      \gdef\theHsection{\Alph{section}}
+
+      % 图表编号保持全局连续（与正文一致），不使用附录 A/B/C 前缀。
+      % 注：模板设计为「图 1 / 图 2 …」「表 1 / 表 2 …」，故 \thefigure / \thetable
+      % 不应在附录中被覆盖；否则附录中的插图会出现「图 A-1」「图 A-2」，
+      % 与模板整体连续编号策略冲突。
+
+      \ctexset{
+        section/number = \l__ksuthesis_appendix_plain_label_tl\hspace{1ex}\Alph{section},
+        subsection/number = \Alph{section}. \arabic{subsection},
+        subsubsection/number = \Alph{section}. \arabic{subsection}. \arabic{subsubsection},
+      }
+
+      \cs_gset:Npn \thechapter {
+        \Alph{section}
+      }
+      % \gdef \thechapter{\Alph{section}}
+
+      \tl_if_blank:VTF \l__ksuthesis_appendices_title_tl {
+        \chapter{\l__ksuthesis_appendix_default_title_tl}
+      } {
+        \chapter*{\l__ksuthesis_appendices_title_tl}
+        \stepcounter{chapter}
+        \tl_if_blank:VTF \l__ksuthesis_appendix_toc_title_tl {
+          \addcontentsline{toc}{chapter}{\l__ksuthesis_appendix_default_title_tl}
+        } {
+          \addcontentsline{toc}{chapter}{\l__ksuthesis_appendix_toc_title_tl}
+        }
+      }
+    }
+  }
+{
+  }
+\NewDocumentEnvironment {acknowledgements} {+b}
+{
+    % 有三种可能：完全显示、只显示标题、完全隐藏。
+    % 若同时设置 acknowledgements / showTitleInPeerReview = false 以及 blindPeerReview，则完全隐藏。
+    \begin{blindPeerReview}[!\l__ksuthesis_acknowledgements_show_title_in_peer_review_bool]
+
+        % 本科模板的致谢位于后置部分，样式更接近附录。
+        % 将此章节视为特殊的附录页，关闭附录编号，重定义 section 编号。
+        % 不知为何，需要手动重置 section 计数器。
+        \setcounter{section}{0}
+        \ctexset{
+          appendix/numbering = false,
+          section/number = \arabic{section},
+          subsection/number = \arabic{section}. \arabic{subsection},
+          subsubsection/number = \arabic{section}. \arabic{subsection}. \arabic{subsubsection},
+        }
+
+        % 如果不是完全隐藏，就需显示标题
+        \chapter{\g__ksuthesis_const_heading_acknowledgements_tl}
+
+      % 如果不是盲审模式，就需渲染内容
+      \bool_if:NF \g__ksuthesis_blind_mode_bool {
+
+        #1
+      }
+    \end{blindPeerReview}
+  } {
+    \begin{blindPeerReview}[!\l__ksuthesis_acknowledgements_show_title_in_peer_review_bool]
+
+    \end{blindPeerReview}
+  }
+\NewDocumentCommand \Author {O{1} o o}
+{
+    \bool_if:NTF \g__ksuthesis_blind_mode_bool {
+      % 盲审模式
+      \IfValueTF {#3} {
+        #3
+      } {
+        第\zhnumber{#1}作者
+      }
+    } {
+      % 普通模式
+      \IfValueTF {#2} {
+        % 覆盖默认的 \author 命令
+        #2
+      } {
+        % 默认采用作者姓名
+        \l__ksuthesis_value_author_tl
+      }
+    }
+  }
+
+\NewDocumentCommand \AuthorEn {O{1} o o}
+{
+    \bool_if:NTF \g__ksuthesis_blind_mode_bool {
+      % 盲审模式
+      \IfValueTF {#3} {
+        #3
+      } {
+        \Ordinalstringnum{#1}~Author
+      }
+    } {
+      % 普通模式
+      \IfValueTF {#2} {
+        % 覆盖默认的 \author 命令
+        #2
+      } {
+        % 默认采用作者姓名
+        \l__ksuthesis_value_author_en_tl
+      }
+    }
+  }
+\NewDocumentCommand \addpub {m} {
+  \nocite{#1}
+  \addtocategory{mypub}{#1}
+}
+
+\NewDocumentCommand \addpubs {m} {
+  % apply a clist
+  \clist_map_function:nN {#1} \addpub
+}
+\NewDocumentCommand \pubsection {s m} {
+  {
+    \par
+    \IfBooleanF {#1} {
+      % 自增计数器
+      \stepcounter{pub}
+    }
+    % 设置小标题，暂时没有考虑英文模式
+    \noindent
+    \textbf{
+      \heiti{
+        \IfBooleanF {#1} {\zhnumber{\thepub}、}#2
+      }
+    }\par
+  }
+}
+\NewDocumentEnvironment {publications} {+b}
+{
+    % 同时设置 omit 以及 blindPeerReview 才能跳过此章节生成。
+    \begin{blindPeerReview}[\l__ksuthesis_publications_omit_bool]
+      % 将此章节视为特殊的附录页，关闭附录编号，重定义 section 编号。
+      % 不知为何，需要手动重置 section 计数器。
+      \setcounter{section}{0}
+      \ctexset{
+        appendix/numbering = false,
+        section/number = \arabic{section},
+        subsection/number = \arabic{section}. \arabic{subsection},
+        subsubsection/number = \arabic{section}. \arabic{subsection}. \arabic{subsubsection},
+      }
+      % 设置参考文献字号为 5 号
+      \renewcommand*{\bibfont}{\zihao{5}}
+      % 设置参考文献各个项目之间的垂直距离为 0
+      \setlength{\bibitemsep}{0ex}
+      \setlength{\bibnamesep}{0ex}
+      \setlength{\bibinitsep}{0ex}
+      % 设置参考文献顺序标签 `[1]` 与文献内容 `作者. 文献标题...` 的间距
+      \setlength{\biblabelsep}{1.7mm}
+
+      \bool_if:NF \l__ksuthesis_style_bibliography_indent_bool {
+        % 设置参考文献后文缩进为 0（与 Word 模板保持一致）
+        % See: https://github.com/hushidong/biblatex-gb7714-2015
+        %      如何修参考文献表的缩进？
+        \cs_set:Npn \itemcmd {
+          \settowidth{\lengthid}{\mkgbnumlabel{\printfield{labelnumber}}}
+          %%这里是所做的调整，以下两句通过调整\lengthid来调整缩进
+          \setlength{\lengthid}{0pt}
+          \addtolength{\lengthid}{-\biblabelsep}
+          \setlength{\lengthlw}{\textwidth}
+          \addtolength{\lengthlw}{-\lengthid}
+          \addvspace{\bibitemsep}%恢复\bibitemsep的作用
+          \hangindent\lengthid
+          \leavevmode\mkgbnumlabel{\printfield{labelnumber}}%
+          \hspace{\biblabelsep}
+        }
+      }
+
+      % If in blindPeerReview mode, omit delimiters in author field.
+      \bool_if:NT \g__ksuthesis_blind_mode_bool {
+        % 如果有多个作者，不修改此项的话，作者与标题之间会有逗号。
+        \DeclareDelimFormat[bib,biblist]{finalnamedelim}{}
+        % 如果自己不是第一个作者，不修改此项的话，会在最开始有逗号。
+        \DeclareDelimFormat{multinamedelim}{}
+        % 如果覆盖的是英文作者，不修改此项的话，会在最开始有空格。
+        \DeclareDelimFormat{bibnamedelimd}{}
+
+        % 如果作者太多而被截断，不修改的话，会多余逗号、“等”云云。
+        % 被截断的充要条件：作者数量大于通过`\KSUSetup`设置的`publications/maxbibnames`。
+        % 故设置标点来去掉逗号，
+        \DeclareDelimFormat[bib,biblist]{andothersdelim}{}
+        % 并设置本地化字符串来去掉“等”。
+        \setlocalbibstring{andothers}{}
+        \setlocalbibstring{andotherscn}{}
+        % 另外注意，我们仍尊重`maxbibnames`和`minbibnames`，保证若开盲审时显示作者，则关盲审时也正常。
+      }
+
+      % ===== 上方定义与「参考文献」部分相同
+
+      % 中文姓名下，此部分不参与输出。
+      \cs_set:Npn \mkbibnamegiven ##1 {
+        \haspartannotation{myself}{
+          \bool_if:NTF \g__ksuthesis_blind_mode_bool {
+            % 盲审模式，不输出内容
+          } {
+            % 普通模式
+            \textbf{##1}
+          }
+        }{
+          \bool_if:NTF \g__ksuthesis_blind_mode_bool {
+            % 盲审模式，不输出内容
+          } {
+            % 普通模式
+            ##1
+          }
+        }
+      }
+
+      \cs_set:Npn \mkbibnamefamily ##1 {
+        \haspartannotation{myself}{
+          % 作者为自己
+          \bool_if:NTF \g__ksuthesis_blind_mode_bool {
+            % 盲审模式
+            \getpartannotation{myself}
+          } {
+            % 普通模式
+            \textbf{##1}
+          }
+        }{
+          % 作者不是自己
+          \bool_if:NTF \g__ksuthesis_blind_mode_bool {
+            % 盲审模式，不输出
+          } {
+            % 普通模式
+            ##1
+          }
+        }
+      }
+
+      \if_cs_exist:N \c@pub {
+        % 重置计数器
+        \setcounter{pub}{0}
+      } \else: {
+        % 设置计数器
+        \newcounter{pub}
+      } \fi:
+
+      % 设置参考文献的排序
+      \bool_if:NTF \l__ksuthesis_publications_sorting_bool {
+        % Sorting by year, name, type.
+        \newrefcontext[sorting=ynt]
+      } {
+        % Do not sort.
+        \newrefcontext
+      }
+
+      % 根据 maxbibnames 的设置，覆盖 \blx@maxbibnames 选项，保证所有作者都能显示。
+      \cs_set:Npn \blx@maxbibnames {
+        \l__ksuthesis_publications_maxbibnames_int
+      }
+
+      % 根据 minbibnames 的设置，覆盖 \blx@minbibnames 选项，保证所有作者都能显示。
+      \cs_set:Npn \blx@minbibnames {
+        \l__ksuthesis_publications_minbibnames_int
+      }
+
+      \chapter{\__ksuthesis_get_const:n {publications}}
+      #1
+    \end{blindPeerReview}
+  }
+{}
+\NewDocumentEnvironment {resume} {+b}
+{
+    \begin{blindPeerReview}
+      % 将此章节视为特殊的附录页，关闭附录编号，重定义 section 编号。
+      % 不知为何，需要手动重置 section 计数器。
+      \setcounter{section}{0}
+      \ctexset{
+        appendix/numbering = false,
+        section/number = \arabic{section},
+        subsection/number = \arabic{section}. \arabic{subsection},
+        subsubsection/number = \arabic{section}. \arabic{subsection}. \arabic{subsubsection},
+      }
+      \chapter{\__ksuthesis_get_const:n {resume}}
+      #1
+    \end{blindPeerReview}
+  }
+{
+  }
+
+\NewDocumentEnvironment {symbols} {}
+{
+    \bool_if:NTF \l__ksuthesis_add_symbols_to_toc_bool {
+      \chapter{\__ksuthesis_get_const:n {symbols}}
+    } {
+      \chapter*{\__ksuthesis_get_const:n {symbols}}
+      \currentpdfbookmark{\c__ksuthesis_label_symbols_tl}{ch:symbols}
+    }
+    \zihao{-4}
+    \begin{itemize}[
+      labelwidth=2.5cm,
+      labelsep=0.5cm,
+      leftmargin=3cm,
+      itemindent=0cm,
+      % 不再在两项之间增加额外的间距（1.5 倍的行间距已经够宽了）（未来可以提供一个接口以供用户手动设置间距）
+      itemsep=-0.5ex,
+    ]
+    \cs_set:Npn \makelabel ##1 {##1\hfil}
+  }
+{
+    \end{itemize}
+
+    % 单独一页
+    \clearpage
+  }
+% ============================================================================
+% 三线表的线宽 —— 按学校官方样表 600dpi 实测标定
+%
+%   官方样表实测：顶线 / 底线 1.44pt，中线 0.72pt
+%   —— 对应 Word 边框宽度里的 1.5pt 与 0.75pt（Word 的取值档位）。
+%   而 booktabs 的默认值是 \heavyrulewidth=0.08em、\lightrulewidth=0.05em，
+%   在 12pt 下只有 0.96pt / 0.60pt，明显偏细；且 em 单位会随字号漂移。
+%   这里改为绝对磅值锁定，避免随表格字号变化。
+% ============================================================================
+\setlength{\heavyrulewidth}{1.5pt}
+\setlength{\lightrulewidth}{0.75pt}
+\setlength{\cmidrulewidth}{0.75pt}
+
+% ============================================================================
+% 表格注解 / 图片注解
+%
+%   规范原文：「表格注解：宋体六号字常规，首字缩进 2 字符。」
+%             「 图片注解：宋体六号字常规，首字缩进 2 字符。」（见表 1 / 图 1 所示）
+%
+%   实测（600dpi，官方样表）：注解排在表 / 图【下方】，是【版心左起、首行缩进
+%   2 字符】的独立段落（表格居中、比版心窄，故注解左端比表格左端更靠左）；
+%   底线到注解首行墨迹的间距约 7.6pt。
+%
+%   用法（写在 table / figure 环境内、tabular 之后）：
+%       \begin{table}[htbp]
+%         \centering
+%         \caption{表题}
+%         \begin{tabular}...\end{tabular}
+%         \tablenote{注：1、……；2、……}
+%       \end{table}
+%   \figurenote 用法相同。longtable 不是浮动体，注解写在 \end{longtable} 之后。
+%
+%   注意：float 内一般有 \centering，会把段落居中；注解必须【取消居中】才能
+%   左对齐（否则缩进与左端位置都不对），故下面显式把 leftskip / rightskip 归零。
+% ============================================================================
+\newlength{\ksuthesisnotegap}
+% 段前：表格底线到注解行盒顶。官方样表实测「底线→注解首行墨迹」为 7.56pt，
+% 而六号行盒的墨迹上沿比盒顶低约 1.0pt，故取 6.5pt（改后实测 7.5pt 上下）。
+% 若注解字号/行距被改动，此值需一并重标。
+\setlength{\ksuthesisnotegap}{6.5pt}
+\NewDocumentCommand \ksuthesis@make@note { m } {
+  \par
+  \begingroup
+    \zihao{6} \songti
+    \vspace{\ksuthesisnotegap}
+    \leftskip=0pt
+    \rightskip=0pt
+    \parfillskip=0pt plus 1fil
+    \parindent=2\ccwd
+    \indent #1\par
+  \endgroup
+}
+\NewDocumentCommand \tablenote  { m } { \ksuthesis@make@note{#1} }
+\NewDocumentCommand \figurenote { m } { \ksuthesis@make@note{#1} }
+
+% ============================================================================
+% 全角罗马数字 —— 摘要页码的字形
+%
+%   规范（附件6 注 6）样例用的是【全角罗马数字】Ⅰ、Ⅱ、Ⅲ、Ⅳ、Ⅴ……（Unicode
+%   U+2160 起），而 LaTeX 的 \Roman 给出的是【半角拉丁字母】I / II / III。
+%   语义与顺序一致，仅字形宽度不同。这里把 1--12 映射到对应全角字形，与样例一致。
+%
+%   ⚠️ 必须写成【可完全展开】的宏：\thepage 会被写进 .toc / .aux，也用于页眉页脚，
+%      若用 expl3 的 \clist_item:n 之类不可展开的函数，会在 \edef 里留下未展开的
+%      控制序列、破坏目录与交叉引用。故这里只用 \ifnum / \ifcase / \or。
+%   ⚠️ 回落分支【不能写 \Roman{#1}】：\Roman 的参数是【计数器名】而不是数值，
+%      传数值会让它去构造 \csname c@1\endcsname 这种不存在的计数器，直接报
+%      「! Missing number, treated as zero.」并 Emergency stop。这里改用 \number（可展开）。
+%   ⚠️ U+2160 区只到 Ⅻ（12），超过 12 的页回落到阿拉伯数字。摘要段实际不会超。
+%
+%   作用范围仅限摘要段：本宏只被 \ksuthesis@pagefoot 在摘要段引用，
+%   \MakeTOC 与 \mainmatter 都会把 \ksuthesis@pagefoot 复位为 \thepage，
+%   因此【不会】影响目录与正文页码，更不影响正文与标题字符（\thepage 本身未改动）。
+% ============================================================================
+\newcommand{\ksuthesis@fullwidthroman}[1]{%
+  \ifnum#1>12
+    \number#1\relax
+  \else
+    \ifcase#1 \or Ⅰ\or Ⅱ\or Ⅲ\or Ⅳ\or Ⅴ\or Ⅵ\or Ⅶ\or Ⅷ\or Ⅸ\or Ⅹ\or Ⅺ\or Ⅻ\fi
+  \fi
+}
+
+% ============================================================================
+% 目录里的页码字形 —— 与页脚、与《格式》注 6 保持同一套字形
+%
+%   问题：\frontmatter 用 \pagenumbering{Roman}，于是写进 .toc 的页码字段是
+%         【半角拉丁字母】I / II；而页脚（\ksuthesis@pagefoot）已按《格式》注 6
+%         排成【全角罗马数字】Ⅰ / Ⅱ。结果同一份 PDF 里，目录印「I」、
+%         页脚印「Ⅰ」，两处字形不一致（测：main.toc 里存的就是 ASCII 的 I/II）。
+%
+%   做法：绝不动 \thepage —— hyperref 的 PDF 页码标签机制会解析 \thepage 的
+%         展开形式，一改就「! Missing number, treated as zero. \HyPL@found」
+%         并 Emergency stop（见 ksu-fonts.sty 处说明）。
+%         这里只在【目录排版时】把页码字段的半角罗马串换成全角字形：
+%         只换观感，不动计数器语义、不动 .toc 内容、不影响正文与标题。
+%         字形表与页脚用的 \ksuthesis@fullwidthroman 完全同源，保证两处一致。
+%
+%   生效范围：正文页码是阿拉伯数字，\str_case 不匹配，原样输出，不受影响。
+% ============================================================================
+\tl_new:N \l__ksuthesis_toc_page_tl
+\cs_new_protected:Npn \ksuthesis@tocpage@map:n #1 {
+  \str_case:nnF {#1} {
+    {I}{Ⅰ} {II}{Ⅱ} {III}{Ⅲ} {IV}{Ⅳ} {V}{Ⅴ} {VI}{Ⅵ}
+    {VII}{Ⅶ} {VIII}{Ⅷ} {IX}{Ⅸ} {X}{Ⅹ} {XI}{Ⅺ} {XII}{Ⅻ}
+  } {#1}
+}
+\cs_new_protected:Npn \ksuthesis@tocpage {
+  % \thecontentspage 由 titletoc 在排版每条目录项前设为该条的页码字段；
+  % \contentspage[...] 是 titletoc 的页码盒子，几何与默认用法完全相同，
+  % 因此换成全角字形不会引起任何位置漂移。
+  \tl_set:Nx \l__ksuthesis_toc_page_tl { \thecontentspage }
+  \contentspage
+    [ \exp_args:NV \ksuthesis@tocpage@map:n \l__ksuthesis_toc_page_tl ]
+}
+
+\endinput
+%%
+%% End of file `ksuthesis.cls'.

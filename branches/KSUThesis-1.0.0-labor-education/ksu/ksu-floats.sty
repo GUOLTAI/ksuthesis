@@ -1,0 +1,188 @@
+%%
+%% ksuthesis 模块：浮动体、图表、算法环境
+%%
+
+\setlength{\abovecaptionskip}{11pt}
+
+% 调整表格 caption 和表格本体间的距离。
+% 英文模板缺乏规定，只调整中文模板
+\__ksuthesis_if_thesis_english:F {
+    % 本来默认有一定空隙，现改为紧贴，这样更接近Word模板实作。
+    \captionsetup[table]{skip=5pt}
+  }
+
+% 浮动体位于正文中间时，调整浮动体与上下正文之间的距离，即"前后加上一行空白"
+\setlength{\intextsep}{1.80\baselineskip plus 0.2\baselineskip minus 0.2\baselineskip}
+% 浮动体位于页面顶部或底部时，调整浮动体与正文之间的距离，后或前加上一行空白
+\setlength{\textfloatsep}{1.80\baselineskip plus 0.2\baselineskip minus 0.2\baselineskip}
+
+\__ksuthesis_if_thesis_english:TF {
+    \setlength{\belowcaptionskip}{9pt}
+  } {
+    % 为了满足“前后一行空白的问题”，需要删除 caption 下方的间距。
+    %
+    % 这里实际的 skip 在 15pt 左右，但是全部移除会导致当图片置于页面顶部时，
+    % 图片与上方的间距过小，因此这里只移除 5pt。
+    % 当然，这样会导致文本间的图片的 caption 下方的间距微微大于一行。
+    %
+    % 至于表格，`caption`宏包已考虑布局区别，统一设置 belowskip 即可。
+    \captionsetup{belowskip=-5pt}
+    % 不过 longtable 宏包有另外的机制，不设置 belowskip 时间距已可较小，
+    % 设置成负数还导致 caption 和表格本体的距离变大。因此我们撤销更改。
+    \captionsetup[longtable]{belowskip=0pt}
+
+  }
+\AtBeginDocument {
+    % longtable 宏包有另外的机制，需专门调整
+    \@ifpackageloaded{longtable}{
+      \setlength{\LTpre}{1.60\baselineskip plus 0.2\baselineskip minus 0.2\baselineskip}
+      \setlength{\LTpost}{1.60\baselineskip plus 0.2\baselineskip minus 0.2\baselineskip}
+    }{}
+  }
+
+\tl_gset:Nn \g__ksuthesis_label_divide_char_tl {-}
+% 图表用【连续编号】：「图1、图2…」「表1、表2…」，不按章编号。
+%         同时让「图」与编号之间不留空格（喀大模板写作「图1 XXXX」）。
+\counterwithout{figure}{chapter}
+\counterwithout{table}{chapter}
+\captionsetup[figure]{name=图, labelformat=simple, labelsep=space}
+\captionsetup[table]{name=表, labelformat=simple, labelsep=space}
+% 本科生模板无 caption 字距要求
+% 喀大要求：表名/图名一律宋体小五号（9pt）。\small 在 12pt 基准下约 10.95pt（≈五号），偏大。
+% 注意：不能用 font=\zihao{-5} —— caption 的 font 键会把带参数的宏解析坏；必须走 \DeclareCaptionFont。
+\DeclareCaptionFont{ksutcaption}{\zihao{-5}}
+\captionsetup[figure]{font=ksutcaption,labelsep=space}
+\captionsetup[table]{font=ksutcaption,labelsep=space}
+\captionsetup[lstlisting]{font=ksutcaption,labelsep=space}
+\captionsetup[algorithm]{font=ksutcaption,labelsep=space}
+
+\ctex_at_end_package:nn {algorithm2e} {
+  \SetAlCapFnt{\small}
+  \SetAlCapNameFnt{\small}
+}
+\clist_map_inline:nn {longtable, table, algorithm} {
+  \AtBeginEnvironment {#1} { \setstretch{1} }
+}
+\AtBeginEnvironment {algorithmic} {\small}
+\ctex_at_end_package:nn {algorithm2e} { \SetAlFnt{\small} }
+\__ksuthesis_if_thesis_english:F {
+  \ctex_at_end_package:nn {algorithm2e} {
+    \SetKwInput{KwData}{数据}
+    \SetKwInput{KwResult}{结果}
+    \SetKwInput{KwIn}{输入}
+    \SetKwInput{KwOut}{输出}
+  }
+  \ctex_at_end_package:nn {algorithmic} {
+    \renewcommand*{\algorithmicrequire}{\textbf{输入：}}
+    \renewcommand*{\algorithmicensure}{\textbf{输出：}}
+  }
+}
+% 图表用【连续编号】：图1、图2…／表1、表2…。
+%         配套的 \counterwithout{figure}{chapter} 在上面的 caption 区块里，用于去掉
+%         「每章重置计数器」的行为；这里再把编号本身改成不带章号。
+%         公式编号未在规范中明确，按通行惯例【按章编号】（如 (1-1)、(2-3)）。
+\cs_set:Npn \thefigure {\arabic{figure}}
+
+\cs_set:Npn \thetable {\arabic{table}}
+
+\cs_set:Npn \theequation {\thechapter\g__ksuthesis_label_divide_char_tl\arabic{equation}}
+
+\ctex_at_end_package:nn {cleveref} {
+  % cleveref 支持同一处引用多个标签，英文涉及单复数两个值；
+  % 而 KSUSetup 主要为中文设计，接口只允许一个值，无法简单套用到英文。
+  % 再考虑到我校缺乏英文规范，我们干脆只给中文适配，英文沿用 cleveref 默认，最终作者有需要可以覆写。
+  \__ksuthesis_if_thesis_english:F {
+    % “第……”格式在编号后有字，autoref 无法可靠设置，KSUSetup 也难以预留接口
+    \crefformat{chapter}{第~#2#1#3~章}
+    \crefformat{section}{第~#2#1#3~节}
+    \crefformat{subsection}{第~#2#1#3~小节}
+    \crefformat{subsubsection}{第~#2#1#3~小节}
+    % 普通格式沿用 autoref 设置
+    \crefname{figure}{\figureautorefname}{\figureautorefname}
+    \crefname{table}{\tableautorefname}{\tableautorefname}
+    \crefname{listing}{\c__ksuthesis_label_code_tl}{\c__ksuthesis_label_code_tl}
+    \crefname{algorithm}{\l__ksuthesis_misc_autoref_algo_tl}{\l__ksuthesis_misc_autoref_algo_tl}
+    \crefname{algo}{\l__ksuthesis_misc_autoref_algo_tl}{\l__ksuthesis_misc_autoref_algo_tl}
+    \crefname{them}{\themautorefname}{\themautorefname}
+    \crefname{lem}{\lemautorefname}{\lemautorefname}
+    \crefname{prop}{\propautorefname}{\propautorefname}
+    \crefname{cor}{\corautorefname}{\corautorefname}
+    \crefname{axi}{\axiautorefname}{\axiautorefname}
+    \crefname{defn}{\defnautorefname}{\defnautorefname}
+    \crefname{conj}{\conjautorefname}{\conjautorefname}
+    \crefname{exmp}{\exmpautorefname}{\exmpautorefname}
+    \crefname{case}{\caseautorefname}{\caseautorefname}
+    \crefname{rem}{\remautorefname}{\remautorefname}
+    % 同一处引用多个公式较为常见，专门适配
+    % #2、#3 标识的链接范围不可包含括号，否则影响标点挤压。
+    \crefformat{equation}{\equationautorefname（#2#1#3）}
+    \crefrangeformat{equation}{\equationautorefname（#3#1#4）至（#5#2#6）}
+    \crefmultiformat{equation}{\equationautorefname（#2#1#3）}{和（#2#1#3）}{、（#2#1#3）}{和（#2#1#3）}
+  }
+}
+
+\AtBeginDocument{
+  \cs_gset:Npn \thelstlisting {\thechapter\g__ksuthesis_label_divide_char_tl\arabic{lstlisting}}
+  \cs_gset:Npn \lstlistingname {\c__ksuthesis_label_code_tl}
+
+  % 定义算法标题
+  % 针对模板的 algo 环境
+  \tl_set:Nn \algoautorefname {\l__ksuthesis_misc_autoref_algo_tl}
+  % 针对 algorithm 宏包
+  \tl_set:Nn \ALG@name {\l__ksuthesis_misc_autoref_algo_tl}
+  % 针对 algorithm2e 宏包
+  \tl_set:Nn \algorithmcfname {\l__ksuthesis_misc_autoref_algo_tl}
+
+  % 定义算法的 autoref
+  % algorithm2e 宏包会覆写它，所以我们必须AtBeginDocument时再修改
+  \tl_set:Nn \algorithmautorefname {\l__ksuthesis_misc_autoref_algo_tl}
+
+  % 算法变成「章节号-序号」
+  % 为了减少修改，我们只适配按章编号的情况。
+  % 针对 algorithm 宏包
+  \@ifpackagewith{algorithm}{chapter}{
+    \cs_gset:Npn \thealgorithm
+    {\thechapter\g__ksuthesis_label_divide_char_tl\arabic{algorithm}}
+  }{}
+  % 针对 algorithm2e 宏包
+  \@ifpackagewith{algorithm2e}{algochapter}{
+    % 名字中的“cf”是指其作者 Christophe Fiorio。
+    \cs_gset:Npn \thealgocf
+    {\thechapter\g__ksuthesis_label_divide_char_tl\arabic{algocf}}
+  }{}
+
+  % 默认的情况下，保留公式和上下文的一定间距。（会比 Word 稍宽一些）
+  \setlength{\abovedisplayskip}{\l__ksuthesis_style_math_above_display_skip_dim}
+  \setlength{\abovedisplayshortskip}{\l__ksuthesis_style_math_above_display_skip_dim}
+  \setlength{\belowdisplayskip}{\l__ksuthesis_style_math_below_display_skip_dim}
+  \setlength{\belowdisplayshortskip}{\l__ksuthesis_style_math_below_display_skip_dim}
+  % 调整浮动体与文字之间的距离
+  % ⚠️ misc/floatSeparation 是【正文行距的倍数】（无量纲），如 0、1.5；
+  %    误写成带单位的长度（如 6pt）会拼出 `6pt\baselineskip`，
+  %    由 calc 抛出 "! Package calc Error: `\baselineskip' invalid at this point."，
+  %    报错与浮动体毫无关联、用户无法定位（实测无 PDF 产出）。
+  %    故此处先校验：数值合法走原分支（与原版逐字相同），非法则给一条指向该键的错误。
+  %   必须用 \regex_match:nVTF（不是 :nnTF）—— tl 变量在 `n` 参数位置【不会取值】，
+  %   那样匹配的是变量名本身，任何输入都会判为非法。
+  \regex_match:nVTF { \A[-+]?[\d.]+\Z } \l__ksuthesis_misc_float_separation_tl
+    {
+      \addtolength{\intextsep}{\l__ksuthesis_misc_float_separation_tl\baselineskip}
+      \addtolength{\textfloatsep}{\l__ksuthesis_misc_float_separation_tl\baselineskip}
+      % longtable 宏包有另外的机制，需专门调整
+      \@ifpackageloaded{longtable}{
+        \addtolength{\LTpre}{\l__ksuthesis_misc_float_separation_tl\baselineskip}
+        \addtolength{\LTpost}{\l__ksuthesis_misc_float_separation_tl\baselineskip}
+      }{}
+    }
+    {
+      \ClassError{ksuthesis}
+        { misc/floatSeparation~只接受数值（正文行距的倍数，如~0、1.5），~收到~「\l__ksuthesis_misc_float_separation_tl」~——~请勿带单位 }
+        { 该值是 \string\addtolength\space 的系数，不是长度；改成纯数值后重新编译。 }
+    }
+  % 调整算法与文字之间的距离
+  % 针对 algorithm2e 宏包
+  \@ifpackageloaded{algorithm2e}{
+    % 宏包手册介绍可自定义宏，再`\SetAlgoSkip`；我们为简洁，直接覆写。
+    \renewcommand{\@algoskip}{\vspace{\l__ksuthesis_misc_algorithm_separation_tl}}
+  }{}
+}

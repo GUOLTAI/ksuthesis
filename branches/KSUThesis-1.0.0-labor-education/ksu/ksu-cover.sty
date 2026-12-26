@@ -1,0 +1,504 @@
+%%
+%% ksuthesis 模块：封面、题名页、目录
+%%
+% 1.9 修复：封面「论文题目」带下划线 —— 官方模板本来就有：
+%   · 官方 docx 封面题目 run 带 <w:u w:val="single"/>（Word「下划线」）；
+%   · 官方《格式》PDF 第 1 页样张的题目「题目,华文新魏二号字,…」逐行带单线。
+%   用 xeCJKfntef 的 \CJKunderline*（换行时逐行带线；星号关闭「跳过标点」，
+%   使「，」「——」等标点下方也连续不断线，与 Word 整段下划线一致）。
+\RequirePackage{xeCJKfntef}
+\bool_if:NF \l__ksuthesis_style_hyphen_bool {
+  \hbadness=10000
+  \tolerance=1
+  \emergencystretch=\maxdimen
+  \hyphenpenalty=10000
+}
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+\lstdefinestyle{examplestyle}{
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2
+}
+\lstset{style=examplestyle}
+\cs_set:Npn \listfigurename {\currentpdfbookmark{\c__ksuthesis_label_figure_tl}{ch:figures}\__ksuthesis_get_const:n {figure}}
+\cs_set:Npn \listtablename {\currentpdfbookmark{\c__ksuthesis_label_table_tl}{ch:tables}\__ksuthesis_get_const:n {table}}
+\theoremstyle{plain}
+\newtheorem{algo}{\__ksuthesis_get_const:n {algo}}[chapter]
+\newtheorem{them}{\__ksuthesis_get_const:n {them}}[chapter]
+\newtheorem{lem}{\__ksuthesis_get_const:n {lem}}[chapter]
+\newtheorem{prop}{\__ksuthesis_get_const:n {prop}}[chapter]
+\newtheorem{cor}{\__ksuthesis_get_const:n {cor}}[chapter]
+\newtheorem{axi}{\__ksuthesis_get_const:n {axi}}[chapter]
+\theoremstyle{definition}
+\newtheorem{defn}{\__ksuthesis_get_const:n {defn}}[chapter]
+\newtheorem{conj}{\__ksuthesis_get_const:n {conj}}[chapter]
+\newtheorem{exmp}{\__ksuthesis_get_const:n {exmp}}[chapter]
+\newtheorem{case}{\__ksuthesis_get_const:n {case}}
+\theoremstyle{remark}
+\newtheorem{rem}{\__ksuthesis_get_const:n {rem}}
+% 证毕符号（QED）修正
+% --------------------------------------------------------------
+% 现象：每条「证明」末行的最右端总有一个孤立的方块，看起来像定理前面
+%       凭空多了一个小黑点；末行排满时方块还会被挤到下一行独占一整行。
+%
+% 成因（三个条件叠加，均为本模板自身设定，不是渲染故障）：
+%   1. 此处曾把 \qedsymbol 设为 \blacksquare —— 实心黑方块
+%      （amsthm 的默认是空心的 \openbox，是模板主动改成了实心）；
+%   2. amsthm 的 \qed 用 \hfill 把符号推到行尾，与正文之间不保留固定间距；
+%   3. 证明末行通常很短，\hfill 于是撑开一大段空白，方块被甩到版心最右边。
+%
+% 修正：改回空心方块；把 \qed 里起「右推」作用的 \hfill 换成 \quad，
+%       让方块始终紧跟在末行文字之后（间距 = \quad = 12pt ≈ 4.23mm）。
+%
+% 说明：学校《撰写格式》对证毕符号没有任何规定（已核对规范原文）。
+%   如需换回实心，把下面的 \square 改成 \blacksquare；
+%   如需完全不显示，改成 \renewcommand{\qed}{}。
+% --------------------------------------------------------------
+\renewcommand{\qedsymbol}{\ensuremath{\square}}
+\renewcommand{\qed}{%
+    \ifmmode \mathqed
+    \else
+      \leavevmode\unskip\penalty9999 \hbox{}\nobreak\quad\hbox{\qedsymbol}%
+    \fi
+  }
+\cs_new_protected:Npn \__ksuthesis_dunderline:nnn #1#2#3 {
+  {\setbox0=\hbox{#3}\ooalign{\copy0\cr\rule[\dimexpr#1-#2\relax]{\wd0}{#2}}}
+}
+\cs_new_protected:Npn \__ksuthesis_dunderline:n #1 {
+  \__ksuthesis_dunderline:nnn {-1pt} {1pt} {#1}
+}
+\cs_new_protected:Npn \__ksuthesis_render_cover_entry:nn #1#2 {
+  % 喀大封面：标签（学院名称：等处）为加粗，值不加粗（Word 模板里 w:b 只加在标签 run 上）
+  \makebox[\l__ksuthesis_cover_label_max_width_dim][\l__ksuthesis_cover_label_align_tl]{
+    \tl_if_blank:VTF #1 {} {\bfseries #1}
+  }
+  \hspace{1ex}
+  \__ksuthesis_dunderline:nnn{\l__ksuthesis_cover_underline_offset_dim}
+    {\l__ksuthesis_cover_underline_thickness_dim}{
+    \makebox[\l__ksuthesis_cover_value_max_width_dim][\l__ksuthesis_cover_value_align_tl]{#2}
+  }\par
+}
+
+\cs_new:Nn \__ksuthesis_cover_entry_rendered_width: {
+  \l__ksuthesis_cover_label_max_width_dim + 1ex + \l__ksuthesis_cover_value_max_width_dim
+}
+\cs_new_protected:Npn \__ksuthesis_get_text_width:Nn #1#2
+{
+    \hbox_set:Nn \l_tmpa_box {#2}
+    \dim_set:Nn #1 { \box_wd:N \l_tmpa_box }
+  }
+\cs_generate_variant:Nn \__ksuthesis_get_text_width:Nn { NV }
+\cs_new_protected:Npn \__ksuthesis_get_max_text_width:NN #1#2
+{
+    \group_begin:
+      \seq_set_eq:NN \l__ksuthesis_tmpa_seq #2
+      \dim_zero:N #1
+      \dim_zero_new:N \l__ksuthesis_tmpa_dim
+      \bool_until_do:nn { \seq_if_empty_p:N \l__ksuthesis_tmpa_seq }
+        {
+          \seq_pop_left:NN \l__ksuthesis_tmpa_seq \l__ksuthesis_tmpa_tl
+          \__ksuthesis_get_text_width:NV \l__ksuthesis_tmpa_dim \l__ksuthesis_tmpa_tl
+          \dim_gset:Nn #1 { \dim_max:nn {#1} { \l__ksuthesis_tmpa_dim } }
+        }
+    \group_end:
+  }
+\cs_new_protected:Npn \__ksuthesis_parse_entry:nn #1 #2 {
+  \seq_clear:N \l__ksuthesis_tmp_left_seq
+  \seq_clear:N \l__ksuthesis_tmp_right_seq
+
+  % 只处理 value 非空的项
+  \tl_set:Nn \l_tmpa_tl {#2}
+  \tl_if_empty:xTF {\l_tmpa_tl} {} {
+    \seq_set_split:Nnx \l__ksuthesis_tmp_right_seq {\\} {#2}
+    \seq_map_inline:Nn \l__ksuthesis_tmp_right_seq {
+      \seq_put_right:Nn \l__ksuthesis_tmp_left_seq {}
+    }
+    \seq_put_left:Nn \l__ksuthesis_tmp_left_seq {#1\l__ksuthesis_cover_delimiter_tl}
+    \seq_pop_right:NN \l__ksuthesis_tmp_left_seq \g__ksuthesis_trashcan_tl
+  }
+}
+\msg_new:nnn { ksuthesis } { render-cover-entry/overfull-hbox }
+{
+    One~or~more~cover~entries~are~too~wide,~which~may~result~in~poor~layout.\\
+    To~fix~it,~please~split~long~entries~into~multiple~lines~by~inserting~“\c_backslash_str\c_backslash_str”.\\
+    \__ksuthesis_warning_footer:n { render-cover-entry/overfull-hbox }
+  }
+\cs_new_protected:Npn \__ksuthesis_render_cover_entry:N #1 {
+  % 左边是标签，右边是值。
+  % 形如：
+  % { {label_1} {value_1}, {label_2} {value 2} }
+  % 首先转换成 seq 类型。
+  \seq_set_from_clist:NN \l__ksuthesis_input_seq #1
+  \seq_map_inline:Nn \l__ksuthesis_input_seq {
+    % 然后对于每一对 label 和 value，首先查找
+    % value 中是否含有 \\ 字符，如果有，则将其分割成多个
+    % label - value 对。
+    % 比如 {label_1} {value \\ 1} 会被转换成
+    % { {label_1} {value}, {} {1} }
+    \__ksuthesis_parse_entry:nn ##1
+    % 然后将这些 label - value 对添加到 \l__ksuthesis_right_seq
+    % 或者 \l__ksuthesis_left_seq 中。
+    % left 就是 label，right 就是 value。
+    \seq_concat:NNN \l__ksuthesis_right_seq \l__ksuthesis_right_seq \l__ksuthesis_tmp_right_seq
+    \seq_concat:NNN \l__ksuthesis_left_seq \l__ksuthesis_left_seq \l__ksuthesis_tmp_left_seq
+  }
+
+  % 如果用户选择自动计算最大宽度，则计算最大宽度。
+  \bool_if:NT \l__ksuthesis_cover_auto_width_bool {
+    \__ksuthesis_get_max_text_width:NN \l__ksuthesis_cover_label_max_width_dim \l__ksuthesis_left_seq
+    \__ksuthesis_get_max_text_width:NN \l__ksuthesis_cover_value_max_width_dim \l__ksuthesis_right_seq
+    % 在 value 两边加上空白，避免文本太靠边。
+    \dim_add:Nn \l__ksuthesis_cover_value_max_width_dim { \l__ksuthesis_cover_auto_width_padding_dim * 2 }
+  }
+  \dim_compare:nNnT { \linewidth } < { \__ksuthesis_cover_entry_rendered_width: } {
+    \msg_warning:nn {ksuthesis} {render-cover-entry/overfull-hbox}
+  }
+
+  % 最后，根据宽度渲染 label 和 value 对。
+  \group_begin:
+    \bool_until_do:nn { \seq_if_empty_p:N \l__ksuthesis_left_seq }
+      {
+        \seq_pop_left:NN \l__ksuthesis_left_seq \l__ksuthesis_tmpa_tl
+        \seq_pop_left:NN \l__ksuthesis_right_seq \l__ksuthesis_tmpb_tl
+        \__ksuthesis_render_cover_entry:nn {\l__ksuthesis_tmpa_tl} {\l__ksuthesis_tmpb_tl}
+      }
+  \group_end:
+}
+\DeclareDocumentCommand \KSUSetup { m }
+{
+    \keys_set:nn { ksuthesis } { #1 }
+    \__ksuthesis_resolve_auto_values:
+    % ------------------------------------------------------------
+    % 【劳动教育分支】coursePaper = true（本分支默认）时：
+    %   封面大标题 → 「劳动教育」（宋体加粗 38pt，版式不变）
+    %   页　　眉 → 「劳 动 教 育」（华文行楷；字间用真实空格 0.5em，
+    %              与喀大 Word 模板「本 科 毕 业 论 文」的处理一致）
+    % 放在 \keys_set 之后执行，故不受 style/head、style/headline 的书写顺序影响。
+    % 需要标准毕业论文题字时，在 \KSUSetup 里写 style = { coursePaper = false }。
+    % 注：封面论文题目下划线是官方模板要求、1.9 主线已修复，与 coursePaper 无关。
+    % ------------------------------------------------------------
+    \bool_if:NT \l__ksuthesis_style_course_paper_bool
+      {
+        \tl_set:Nn \l__ksuthesis_style_headline_tl {劳动教育}
+        \tl_set:Nn \l__ksuthesis_style_head_tl {劳\hspace{0.5em}动\hspace{0.5em}教\hspace{0.5em}育}
+      }
+  }
+\DeclareDocumentCommand \BigStar { }
+{ \ding{72} }
+\NewDocumentEnvironment {blindPeerReview} {O{\c_true_bool} +b}
+{
+    \bool_if:nTF {\g__ksuthesis_blind_mode_bool && #1} {} {
+      #2
+    }
+  } {}
+\RenewDocumentCommand \cleardoublepage { }
+{
+    \clearpage
+    \bool_if:NT \g__ksuthesis_twoside_bool
+      {
+        \int_if_odd:nF {\c@page}
+          { \hbox:n { } \thispagestyle { empty } \newpage }
+      }
+  }
+\DeclareDocumentCommand \SecretInfo { m o }
+{
+    \IfValueTF {#2} {
+      \__ksuthesis_secret_info:nn {#1} {#2}
+    } {
+      \__ksuthesis_secret_info:n {#1}
+    }
+  }
+% 1.9：封面论文题目（华文新魏二号）带下划线，对齐官方 Word 封面（<w:u single/>）。
+%   \exp_args:NV 把 info/title 展开成字面文字再交给 \CJKunderline*，等价手写
+%   `\CJKunderline*{题目文字}`；先用 \__ksuthesis_xihei:n{} 切到华文新魏族
+%   （空参只切族，因为 \CJKunderline* 参数里不宜再放字体切换宏）。
+%   题目排不下自动分两行时，\CJKunderline* 逐行各画一条（与 Word 段落下划线一致）。
+%   必须用带星号的 \CJKunderline*：xeCJKfntef 的 underline/skip 默认 true，
+%   遇到全角标点会先 \UL@stop 再续画，导致「，」「——」下方缺线（断口 = 标点宽）；
+%   星号把 skip 置 false，整行（含标点、字间空隙）连续一条线。
+\cs_new_protected:Npn \__ksuthesis_cover_title_underlined:n #1
+  {
+    \zihao{2}
+    \__ksuthesis_xihei:n { }
+    \CJKunderline* {#1}
+  }
+\DeclareDocumentCommand \MakeCover { O{} }
+{
+    \begin{blindPeerReview}[\l__ksuthesis_cover_hide_cover_in_peer_review_bool]
+    \group_begin:
+
+    % 解析传入参数
+    \keys_set:nn { ksuthesis-internal / pre-frontmatter } { bookmarked = true }
+    \keys_set:nn { ksuthesis-internal / pre-frontmatter } { #1 }
+
+    % 封面使用的 thesis-type 可能与整体不同。
+    \int_new:N \l__ksuthesis_thesis_type_int
+    \bool_if:NTF \l__ksuthesis_cover_prefer_zh_bool {
+      \int_set:Nn \l__ksuthesis_thesis_type_int {1}
+    } {
+      \int_set:Nn \l__ksuthesis_thesis_type_int {\g__ksuthesis_thesis_type_int}
+    }
+
+    \int_case:nn {\l__ksuthesis_thesis_type_int}
+    {
+      {1}
+      {
+        \bool_if:NT \l__ksuthesis_internal__pre_frontmatter__bookmarked_bool {
+          \currentpdfbookmark{封面}{pre-frontmatter:cover}
+        }
+        \begin{titlepage}
+          \vspace*{16mm}
+
+          \centering
+
+          % 校徽+校名：官方封面里该图实物宽 5.93cm（514px @220ppi）
+          \tl_if_blank:VTF \l_ksuthesis_coverheaderimage_tl {} {
+            \includegraphics[width=5.93cm]{\l_ksuthesis_coverheaderimage_tl}\\
+          }
+
+          \vspace*{5.4mm}
+
+          % 喀大封面大字：宋体、加粗、38pt（Word 模板 w:sz=76 半磅），字间距 0.12em（w:spacing=88）
+          % 按官方封面实测：宋体加粗 38pt + 字间距 4.4pt。
+          {\fontsize{38pt}{45.6pt}\selectfont
+           \textbf{\ziju{0.12}\songti{\l__ksuthesis_style_headline_tl}}}\par
+
+          % 以下两处 \vspace 是把封面各块对齐到 Word 官方封面的位置
+          %（官方实测：题目墨迹顶 11.24cm、信息栏首行 15.77cm）——调过值，勿随意改动。
+          \vspace{1.74cm}
+
+          \group_begin:
+          % 喀大封面题目：华文新魏、二号、单倍行距、不加粗（Word 模板 w:sz=44 半磅，无 w:b）
+          % 喀大封面【没有英文题目】，故不设 titleEn 相关排版。
+          % 1.9：带下划线（官方封面 <w:u single/>；1.8/1.9 初版漏做，属 bug 修复）。
+          \linespread{1}\selectfont
+          \exp_args:NV \__ksuthesis_cover_title_underlined:n \l__ksuthesis_value_title_tl\par
+          \group_end:
+
+          \vspace{1.85cm}
+
+          \begin{spacing}{1.72}
+            \begin{center}
+            \tl_if_empty:NT \l__ksuthesis_cover_delimiter_tl {
+              \tl_set:Nn \l__ksuthesis_cover_delimiter_tl {：}
+            }
+            % if not auto width, try override width
+            \bool_if:NF \l__ksuthesis_cover_auto_width_bool {
+              \dim_compare:nNnT {\l__ksuthesis_cover_label_max_width_dim} = {0pt} {
+                \dim_set:Nn \l__ksuthesis_cover_label_max_width_dim {35mm}
+              }
+              \dim_compare:nNnT {\l__ksuthesis_cover_value_max_width_dim} = {0pt} {
+                \dim_set:Nn \l__ksuthesis_cover_value_max_width_dim {78mm}
+              }
+            }
+
+            % 喀大封面信息栏：严格 6 行
+            %   学院名称 / 专业班级 / 学生姓名 / 学　　号 / 指导教师 / 完成日期
+            % 信息栏固定这几项（不含「上课学期」「课程名称」「校外指导教师」「任课教师」）；
+            %           把「专业」+「班级」合并为一行「专业班级」（用 info.majorClass）；
+            %           把原来排在封面底部的日期改为第 6 行「完成日期」（用 info.completionDate）。
+            % 注意：\__ksuthesis_parse_entry:nn 会跳过值为空的项，所以想「留空但保留下划线」
+            %       必须填空白符（如 "{~}"），不能真留空字符串。
+            \clist_set:Nn \l__ksuthesis_input_clist {
+              {\c__ksuthesis_label_school_tl} {\__ksuthesis_secret_info:N \l__ksuthesis_value_school_tl},
+              {\c__ksuthesis_label_major_class_tl} {\__ksuthesis_secret_info:N \l__ksuthesis_value_major_class_tl},
+              {\c__ksuthesis_label_author_tl} {\__ksuthesis_secret_info_fixed:Nn \l__ksuthesis_value_author_tl {3}},
+              {\c__ksuthesis_label_student_id_tl} {\__ksuthesis_secret_info:N \l__ksuthesis_value_student_id_tl},
+              {\c__ksuthesis_label_supervisor_tl} {\__ksuthesis_secret_info_fixed:Nn \l__ksuthesis_value_supervisor_tl {5}},
+              {\c__ksuthesis_label_completion_date_tl} {\l__ksuthesis_value_completion_date_tl},
+            }
+
+            \zihao{-3}
+
+            \__ksuthesis_render_cover_entry:N \l__ksuthesis_input_clist
+
+            \end{center}
+          \end{spacing}
+
+          % 喀大封面：这里原本是独立的「日期」行，现已被并进信息栏第 6 行「完成日期」，
+          % 故不再单独排版。保留的 \vspace 用于把信息栏压到 Word 模板的位置（整体偏下）。
+          \vspace*{0pt}
+        \end{titlepage}
+      }
+      {2}
+      {
+        \bool_if:NT \l__ksuthesis_internal__pre_frontmatter__bookmarked_bool {
+          \currentpdfbookmark{封面}{pre-frontmatter:cover}
+        }
+        \begin{titlepage}
+          \centering
+
+          \tl_if_blank:VTF \l_ksuthesis_coverheaderimage_tl {} {
+            \includegraphics[width=6.87cm]{\l_ksuthesis_coverheaderimage_tl}\\
+          }
+
+          \vspace{1.2mm}
+
+          \zihao{2}\textbf{\songti{\l__ksuthesis_style_headline_tl}}
+
+          % 外文翻译封面有两组中英文标题，行数变化范围大，因此采用 fill 比例布局
+          \vspace{\stretch{1}}
+
+          {
+
+          \begin{spacing}{1.8}
+
+            \tl_set:Nn \l__ksuthesis_cover_delimiter_tl {\textbf{：}}
+            \bool_set_false:N \l__ksuthesis_cover_auto_width_bool
+            \dim_set:Nn \l__ksuthesis_cover_label_max_width_dim {35mm}
+            \dim_set:Nn \l__ksuthesis_cover_value_max_width_dim {115mm}
+
+            \clist_set:Nn \l__ksuthesis_input_clist {
+              {\songti\zihao{4}\textbf{外文原文题目}} {\l__ksuthesis_value_trans_origin_title_tl},
+              {\songti\zihao{4}\textbf{中文翻译题目}} {\l__ksuthesis_value_trans_title_tl},
+            }
+
+            \zihao{-3}
+            \centering
+
+            \__ksuthesis_render_cover_entry:N \l__ksuthesis_input_clist
+
+          \end{spacing}
+
+          }
+
+          \vspace{\stretch{1}}
+
+          \zihao{2}\textbf{\__ksuthesis_xihei:n \l__ksuthesis_value_title_tl}\par
+
+          \vspace{3mm}
+
+          \begin{spacing}{1.2}
+            \zihao{3}\selectfont{\textbf{\l__ksuthesis_value_title_en_tl}}\par
+          \end{spacing}
+
+          \vspace{\stretch{0.67}}
+
+          \begin{spacing}{1.8}
+            \tl_if_empty:NT \l__ksuthesis_cover_delimiter_tl {
+              \tl_set:Nn \l__ksuthesis_cover_delimiter_tl {：}
+            }
+
+            % 如果不是自动计算宽度，且用户没有自定义宽度，
+            % 则尝试提供一个默认宽度。
+            \bool_if:NF \l__ksuthesis_cover_auto_width_bool {
+              \dim_compare:nNnT {\l__ksuthesis_cover_label_max_width_dim} = {0pt} {
+                \dim_set:Nn \l__ksuthesis_cover_label_max_width_dim {35mm}
+              }
+              \dim_compare:nNnT {\l__ksuthesis_cover_value_max_width_dim} = {0pt} {
+                \dim_set:Nn \l__ksuthesis_cover_value_max_width_dim {78mm}
+              }
+            }
+
+            \zihao{3}
+
+            % 渲染信息。
+            % 此处必须限制盲审模式替换符号数量，不然会泄露信息，还可能导致行溢出
+            \clist_set:Nn \l__ksuthesis_input_clist {
+              {\c__ksuthesis_label_school_tl} {\l__ksuthesis_value_school_tl},
+              {\c__ksuthesis_label_major_tl} {\l__ksuthesis_value_major_tl},
+              {\c__ksuthesis_label_class_tl} {\__ksuthesis_secret_info:N \l__ksuthesis_value_class_tl},
+              {\c__ksuthesis_label_author_tl} {\__ksuthesis_secret_info_fixed:Nn \l__ksuthesis_value_author_tl {3}},
+              {\c__ksuthesis_label_student_id_tl} {\__ksuthesis_secret_info:N \l__ksuthesis_value_student_id_tl},
+              {\c__ksuthesis_label_supervisor_tl} {\__ksuthesis_secret_info_fixed:Nn \l__ksuthesis_value_supervisor_tl {5}},
+              {\c__ksuthesis_label_co_supervisor_tl} {\__ksuthesis_secret_info_fixed:Nn \l__ksuthesis_value_external_supervisor_tl {5}},
+            }
+
+            \__ksuthesis_render_cover_entry:N \l__ksuthesis_input_clist
+
+          \end{spacing}
+
+          \vspace{\stretch{0.67}}
+        \end{titlepage}
+      }
+      {3} {
+        \bool_if:NT \l__ksuthesis_internal__pre_frontmatter__bookmarked_bool {
+          \currentpdfbookmark{Cover}{pre-frontmatter:cover}
+        }
+        \begin{titlepage}
+          \vspace*{16mm minus 16mm}
+
+          \centering
+
+          \tl_if_blank:VTF \l_ksuthesis_coverheaderimage_tl {} {
+            \includegraphics[width=9.87cm]{\l_ksuthesis_coverheaderimage_tl}\\
+          }
+
+          \vspace*{-3mm}
+
+          \zihao{1}\textbf{\ziju{0.12}\l__ksuthesis_style_headline_tl}\par
+
+          \vspace{0.5em plus 1fill}
+
+          \bool_if:NT \l__ksuthesis_cover_add_titlezh_bool {
+            \zihao{2}\textbf{\__ksuthesis_xihei:n \l__ksuthesis_value_title_tl}\par
+            \vspace{0.5em plus 0.5fill minus 0.5em}
+          }
+
+          \zihao{2}\textbf{\__ksuthesis_xihei:n \l__ksuthesis_value_title_en_tl}\par
+
+          \vspace{0.5em plus 1fill}
+
+          \begin{spacing}{1.8}
+            \begin{center}
+            \tl_if_empty:NT \l__ksuthesis_cover_delimiter_tl {
+              \tl_set:Nn \l__ksuthesis_cover_delimiter_tl {:}
+            }
+
+            % if not auto width, try override width
+            \bool_if:NF \l__ksuthesis_cover_auto_width_bool {
+              \dim_compare:nNnT {\l__ksuthesis_cover_label_max_width_dim} = {0pt} {
+                \dim_set:Nn \l__ksuthesis_cover_label_max_width_dim {20mm}
+              }
+              \dim_compare:nNnT {\l__ksuthesis_cover_value_max_width_dim} = {0pt} {
+                \dim_set:Nn \l__ksuthesis_cover_value_max_width_dim {105mm}
+              }
+            }
+
+            \zihao{4}
+
+            \clist_set:Nn \l__ksuthesis_input_clist {
+              {\c__ksuthesis_label_school_en_tl} {\l__ksuthesis_value_school_tl},
+              {\g__ksuthesis_const_info_major_tl} {\l__ksuthesis_value_major_tl},
+              {\c__ksuthesis_label_author_en_tl} {\l__ksuthesis_value_author_tl},
+              {\c__ksuthesis_label_student_id_en_tl} {\l__ksuthesis_value_student_id_tl},
+              {\c__ksuthesis_label_supervisor_en_tl} {\l__ksuthesis_value_supervisor_tl},
+              {\c__ksuthesis_label_co_supervisor_en_tl} {\l__ksuthesis_value_external_supervisor_tl},
+            }
+
+            \__ksuthesis_render_cover_entry:N \l__ksuthesis_input_clist
+
+            \end{center}
+          \end{spacing}
+
+          \vspace*{1.5em plus 1.5fill}
+          \centering
+          \zihao{3}\ziju{0.5}\songti{
+            \tl_if_empty:NTF \l__ksuthesis_cover_date_tl {
+              \today
+            } {
+              \l__ksuthesis_cover_date_tl
+            }
+          }
+        \end{titlepage}
+      }
+    }
+    \group_end:
+    \end{blindPeerReview}
+  }

@@ -1,0 +1,542 @@
+%%
+%% ksuthesis 模块：导言/声明/工具函数/常量/标签
+%%
+\RequirePackage{expl3,l3keys2e}
+\ProvidesExplClass{ksuthesis}
+{2026-12-26} {1.0.0} {喀什大学本科毕业论文 LaTeX 模板}
+% ============================================================================
+% 版本号的【唯一权威来源】
+%   上面 \ProvidesExplClass 的第 3 个参数是给人的版本号，本行是给代码用的。
+%   两行必须一致 —— pack_source.py 打包前会断言它们相等，不一致即拒绝打包。
+%   其余对外文档（README / LICENSE / 手册封面）由同一条断言一并核对，
+%   避免再出现「包名 1.7、LICENSE 写 1.6、字体缺失报告印 1.7」这类脱节。
+%   ⚠️ 字体缺失报告（font-missing-report.txt）里的版本号就从这里取，不要再手写。
+% ============================================================================
+\tl_const:Nn \c__ksuthesis_version_tl {1.0.0}
+\tl_const:Nn \c__ksuthesis_version_xy_tl {1.0.0}  % 完整三段版本号（字体缺失报告使用）
+\int_new:N \g__ksuthesis_thesis_type_int
+\int_new:N \g__ksuthesis_head_zihao_int
+\bool_new:N \g__ksuthesis_twoside_bool
+\bool_new:N \g__ksuthesis_thesis_type_english_bool
+\bool_new:N \g__ksuthesis_blind_mode_bool
+\bool_new:N \g__ksuthesis_quirks_mode_bool
+\tl_new:N \g__ksuthesis_label_divide_char_tl
+\seq_new:N \l__ksuthesis_right_seq
+\seq_new:N \l__ksuthesis_left_seq
+\clist_new:N \l__ksuthesis_input_clist
+\cs_new:Npn \__ksuthesis_hide:n #1 {
+  \g__ksuthesis_const_substitute_symbol_tl
+}
+
+\cs_new:Npn \__ksuthesis_secret_info:nn #1 #2 {
+  \bool_if:NTF \g__ksuthesis_blind_mode_bool {
+    #2
+  } {
+    #1
+  }
+}
+
+\cs_new:Npn \__ksuthesis_secret_info:N #1 {
+  \__ksuthesis_secret_info:nn {#1} {\tl_map_function:NN #1 \__ksuthesis_hide:n }
+}
+\cs_new:Npn \__ksuthesis_secret_info:n #1 {
+  \__ksuthesis_secret_info:nn {#1} {\tl_map_function:NN {#1} \__ksuthesis_hide:n }
+}
+\cs_new:Npn \__ksuthesis_secret_info_fixed:Nn #1 #2 {
+  \tl_if_blank:VF #1 {
+    \__ksuthesis_secret_info:nn {#1} {
+      \prg_replicate:nn {#2} {\g__ksuthesis_const_substitute_symbol_tl}
+    }
+  }
+}
+\cs_new:Npn \__ksuthesis_get_const:n #1 {
+  \__ksuthesis_if_thesis_english:TF {
+    \use:c {c__ksuthesis_label_ #1 _en_tl}
+  } {
+    \use:c {c__ksuthesis_label_ #1 _tl}
+  }
+}
+\cs_new_protected:Npn \__ksuthesis_set_english_mode: {
+  \bool_gset_true:N \g__ksuthesis_thesis_type_english_bool
+}
+\cs_generate_variant:Nn \tl_if_empty:nTF {x}
+\cs_generate_variant:Nn \seq_set_split:Nnn {Nnx}
+\cs_if_exist:NF \msg_warning:nnV {
+    \cs_generate_variant:Nn \msg_warning:nnn { nnV }
+  }
+\cs_new:Npn \__ksuthesis_warning_footer:n #1 {
+    —The~“#1”\\warning~on~input~line~\msg_line_number:.
+  }
+\cs_new_protected:Npn \__ksuthesis_same_page: {
+  \let\clearpage\relax
+  \let\cleardoublepage\relax
+}
+
+\cs_new:Npn \__ksuthesis_if_thesis_int_type:nTF #1#2#3 {\int_compare:nNnTF {\g__ksuthesis_thesis_type_int} = {#1} {#2} {#3}}
+\cs_new:Npn \__ksuthesis_if_thesis_int_type:nT #1#2 {\__ksuthesis_if_thesis_int_type:nTF {#1} {#2} {}}
+
+\cs_new:Npn \__ksuthesis_if_thesis_english:TF #1#2 {\bool_if:nTF {\g__ksuthesis_thesis_type_english_bool} {#1} {#2}}
+\cs_new:Npn \__ksuthesis_if_thesis_english:T #1 {\__ksuthesis_if_thesis_english:TF {#1}{}}
+\cs_new:Npn \__ksuthesis_if_thesis_english:F #1 {\__ksuthesis_if_thesis_english:TF {}{#1}}
+% 本模板只服务喀什大学【本科】毕业论文，故只保留三个本科取值。
+% 1 = bachelor（中文理科）  2 = bachelor_translation（外文翻译）  3 = bachelor_english（全英文）
+% 上游 BIThesis 的 master / doctor（研究生学位论文）分支已整体删除：
+% 研究生封面、中文/英文题名页、封底（\MakeTitle / \MakePaperBack）与
+% 相关键值、标签常量均已移除。传 master / doctor 会直接报「取值非法」。
+\clist_const:Nn \c__ksuthesis_thesis_type_clist
+{ bachelor, bachelor_translation, bachelor_english}
+\cs_new_protected:Npn \__ksuthesis_define_label:nn #1#2
+{ \tl_const:cn { c__ksuthesis_label_ #1 _tl } {#2} }
+
+\cs_new_protected:Npn \__ksuthesis_define_label:nnn #1#2#3
+{
+    \tl_const:cn { c__ksuthesis_label_ #1    _tl } {#2}
+    \tl_const:cn { c__ksuthesis_label_ #1 _en_tl } {#3}
+  }
+
+\cs_new:Npn \__ksuthesis_smallgap: {
+  \hspace{0.45ex}
+}
+\cs_new:Npn \__ksuthesis_boxempty:
+{
+  \makebox[1em][l]
+  {
+    % 为保证与打了勾的一致，也需套盒子
+    \makebox[0pt][l]
+    {
+      % 默认比基线略高，向下降降
+      \raisebox{-1pt}{$\square$}
+    }
+  }
+}
+\cs_new:Npn \__ksuthesis_boxcheck:
+{
+  \makebox[1em][l]
+  {
+    \makebox[0pt][l]
+    {
+      % 默认比基线略高，向下降降
+      \raisebox{-1pt}{$\square$}
+    }
+    $\checkmark$
+  }
+}
+% 标题里「摘　要」「前　言」等词之间的字距（本科用 \quad）。
+% 原来这里按论文类型分派（研究生用别的字距），研究生分支已删除，故直接写死 \quad。
+\cs_new:Npn \__ksuthesis_label_space: {
+  \quad
+}
+\clist_map_inline:nn
+{
+    {code} {代码},
+  }
+{\__ksuthesis_define_label:nn #1}
+\clist_map_inline:nn
+{
+    {school} {学院名称} {School},
+    {major} {专\qquad 业} {Degree},
+    % 喀大封面专用：把「专业」与「班级」合成一行
+    {major_class} {专业班级} {Major~\&~Class},
+    {completion_date} {完成日期} {Date},
+    {course} {课程名称} {Course},
+    {class} {班\qquad{}级} {Class},
+    {author} {学生姓名} {Author},
+    {student_id} {学\qquad 号} {Student~ID},
+    {supervisor} {指导教师} {Supervisor},
+    {co_supervisor} {校外指导教师} {Co-Supervisor},
+    {teacher} {任课教师} {Teacher},
+    {semester} {上课学期} {Semester},
+    {keywords} {关键词：} {Key~words:~},  % 1.9：官方样例作 Key words（w 小写）
+    {abstract} {摘\__ksuthesis_label_space: 要} {Abstract},
+    {conclusion} {结\__ksuthesis_label_space: 论} {Conclusions},
+    % 附录部分的总标题
+    {appendix} {附\__ksuthesis_label_space: 录} {Appendices},
+    {ack} {致\__ksuthesis_label_space: 谢} {Acknowledgements},
+    {figure} {插\__ksuthesis_label_space: 图} {Illustrations},
+    {table} {表\__ksuthesis_label_space: 格} {Tables},
+    % 附录下各部分编号的前缀
+    {appendix_prefix} {附录} {Appendix},
+    {reference} {参考文献} {References},
+    {university} {喀什大学} {Kashi~University},
+    {publications} {攻读学位期间发表论文与研究成果清单}
+      {Publications~During~Studies},
+    % TODO: Not so sure about the translation.
+    {resume} {作者简介} {Author~Biography},
+    {symbols} {主要符号对照表} {Nomenclature},
+    {algo} {算法} {Algorithm},
+    {them} {定理} {Theorem},
+    {lem} {引理} {Lemma},
+    {prop} {命题} {Proposition},
+    {cor} {推论} {Corollary},
+    {axi} {公理} {Axiom},
+    {defn} {定义} {Definition},
+    {conj} {猜想} {Conjecture},
+    {exmp} {例} {Example},
+    {case} {情形} {Case},
+    {rem} {注} {Remark},
+    {fig} {图} {Figure},
+    {tab} {表} {Table},
+    {equ} {式} {Equation},
+  }
+{\__ksuthesis_define_label:nnn #1}
+\clist_const:Nn \c__ksuthesis_bachelor_thesis_header_clist
+{
+    % 喀大 Word 模板页眉文字为「本 科 毕 业 论 文」——注意是**真实的空格**，不是字符间距。
+    % 两个坑：
+    %   1) xeCJK 默认吞掉中日韩字符之间的空格（CJKspace），普通空格会被吃掉；
+    %   2) 本文件是 expl3 语法，`~` 被当作空格（catcode 10），同样会被吃掉。
+    %   所以这里用显式 \hspace。0.5em 正好等于宋体/行楷空格字符的宽度。
+    本\hspace{0.5em}科\hspace{0.5em}毕\hspace{0.5em}业\hspace{0.5em}论\hspace{0.5em}文,
+    本\hspace{0.5em}科\hspace{0.5em}毕\hspace{0.5em}业\hspace{0.5em}论\hspace{0.5em}文（外文翻译）,
+    Kashi~University~Bachelor's~Thesis,
+  }
+\clist_const:Nn \c__ksuthesis_bachelor_thesis_headline_clist
+{
+    本科毕业论文,
+    本科毕业论文（外文翻译）,
+    Kashi\nobreak{~}University~Bachelor's~Thesis,
+  }
+\tl_const:Nn \c__ksuthesis_auto_tl { ksuthesis-auto-magic }
+\keys_define:nn { ksuthesis }
+{
+  info .meta:nn = { ksuthesis / info } {#1},
+  misc .meta:nn = { ksuthesis / misc } {#1},
+  cover .meta:nn = { ksuthesis / cover } {#1},
+  style .meta:nn = { ksuthesis / style } {#1},
+  option .meta:nn = { ksuthesis / option } {#1},
+  TOC .meta:nn = { ksuthesis / TOC } {#1},
+  appendices .meta:nn = { ksuthesis / appendices } {#1},
+  publications .meta:nn = { ksuthesis / publications } {#1},
+  acknowledgements .meta:nn = { ksuthesis / acknowledgements } {#1},
+  const .meta:nn = { ksuthesis / const } {#1},
+}
+\keys_define:nn { ksuthesis / option }
+{
+  type .choice:,
+  type .value_required:n = true,
+  type .choices:Vn =
+    \c__ksuthesis_thesis_type_clist
+    {
+      \int_set_eq:NN \g__ksuthesis_thesis_type_int \l_keys_choice_int
+      \int_case:nn {\l_keys_choice_int} {
+        % 本科全英文也是英文模板。
+        {3} {\__ksuthesis_set_english_mode:}
+      }
+    },
+  type .initial:n = bachelor,
+  twoside .bool_gset:N = \g__ksuthesis_twoside_bool,
+  blindPeerReview .bool_gset:N = \g__ksuthesis_blind_mode_bool,
+  ctex .tl_set:N = \l__ksuthesis_options_to_ctex_tl,
+  quirks .bool_gset:N = \g__ksuthesis_quirks_mode_bool,
+  % xeCJK
+  autoFakeBold .tl_set:N = \g__ksuthesis_auto_fake_bold_tl,
+  autoFakeBold .initial:n = {3},
+  % 是否开启英文模式。本科模板的英文模式由 |type| 自动判断（type=bachelor_english），
+  % 一般不需要手写；若要强制开启，用 english 键。
+  english .code:n = { \__ksuthesis_set_english_mode: } ,
+}
+\tl_new:N \l__ksuthesis_cover_delimiter_tl
+\tl_new:N \l__ksuthesis_cover_label_align_tl
+\dim_new:N \l__ksuthesis_cover_label_max_width_dim
+\dim_new:N \l__ksuthesis_cover_value_max_width_dim
+\dim_new:N \l__ksuthesis_cover_auto_width_padding_dim
+\dim_new:N \l__ksuthesis_cover_underline_offset_dim
+\keys_define:nn { ksuthesis / cover }
+{
+    date .tl_set:N = \l__ksuthesis_cover_date_tl,
+    headerImage .tl_set:N = \l_ksuthesis_coverheaderimage_tl,
+    % 封面题目字体（学校指定：华文新魏）。
+    %   · 留空（默认）= 自动探测：先找工程目录的 STXINWEI.TTF，
+    %     再找本机已安装的「STXinwei / 华文新魏」；都没有则报错并给出
+    %     font-missing-report.txt（模板不自带商业字体，见该报告）。
+    %   · 也可以显式写字体文件名或系统字体名来覆盖。
+    xiheiFont .tl_set:N = \l__ksuthesis_cover_xihei_font_path_tl,
+    xiheiFont .default:n = {},
+    %% cover entry
+    delimiter .tl_set:N = \l__ksuthesis_cover_delimiter_tl,
+    labelAlign .tl_set:N = \l__ksuthesis_cover_label_align_tl,
+    labelAlign .initial:n = {r},
+    valueAlign .tl_set:N = \l__ksuthesis_cover_value_align_tl,
+    valueAlign .initial:n = {c},
+    labelMaxWidth .dim_set:N = \l__ksuthesis_cover_label_max_width_dim,
+    valueMaxWidth .dim_set:N = \l__ksuthesis_cover_value_max_width_dim,
+    autoWidthPadding .dim_set:N = \l__ksuthesis_cover_auto_width_padding_dim,
+    autoWidthPadding .initial:n = {0.25em},
+    autoWidth .bool_set:N = \l__ksuthesis_cover_auto_width_bool,
+    autoWidth .initial:n = {true},
+    underlineThickness .dim_set:N = \l__ksuthesis_cover_underline_thickness_dim,
+    underlineThickness .initial:n = {1pt},
+    underlineOffset .dim_set:N = \l__ksuthesis_cover_underline_offset_dim,
+    % 【文字与下划线的垂直间距】数值为负；绝对值越大，下划线越低（离文字越远）。
+    %   · 此处默认 -10pt 沿用模板，对喀大封面偏大（实测线下沉约 3.4mm）；
+    %   · 喀大封面已在 main.tex 的 cover 配置里覆盖为 -1.5pt（紧贴字底，实测约 0.3mm，
+    %     与学校官方 Word 封面一致）。若要改回/调整，改 main.tex 里的 underlineOffset 即可，
+    %     每 1pt ≈ 0.35mm 位移。
+    underlineOffset .initial:n = { -10pt },
+    hideCoverInPeerReview .bool_set:N = \l__ksuthesis_cover_hide_cover_in_peer_review_bool,
+    % 此处暂且填充默认值为`false`，待确定`\g__ksuthesis_thesis_type_int`后再根据论文类型覆盖默认值
+    hideCoverInPeerReview .initial:n = {false},
+    % 本科英文模板也可以使用中文封面
+    prefer-zh .bool_set:N = \l__ksuthesis_cover_prefer_zh_bool,
+    prefer-zh .initial:n = {false},
+    % 本科英文模板使用中文封面时可能需要调换中英文标题顺序
+    reverse-titles .bool_set:N = \l__ksuthesis_cover_reverse_titles_bool,
+    reverse-titles .initial:n = {false},
+    % 本科英文模板可加入中文标题
+    addTitleZh .bool_set:N = \l__ksuthesis_cover_add_titlezh_bool,
+    addTitleZh .initial:n = {true},
+  }
+\keys_define:nn { ksuthesis / info }
+{
+    title .tl_set:N = \l__ksuthesis_value_title_tl,
+    % 占位文字，与 main.tex 的 info 一致（原为上游 BIThesis 的示例论文题目
+    %「形状记忆聚氨酯的合成及其在织物中的应用（示例）」——若使用者把 main.tex
+    % 里的 title 一行删掉，那句别人的论文标题会直接印到封面上，故改掉）。
+    title .initial:n = {请在此填写论文题目},
+    titleEn .tl_set:N = \l__ksuthesis_value_title_en_tl,
+    titleEn .initial:n = {Please enter the thesis title here},
+    school .tl_set:N = \l__ksuthesis_value_school_tl,
+    major .tl_set:N = \l__ksuthesis_value_major_tl,
+    % 喀大封面把「专业」和「班级」合并成一行「专业班级：」，故单独提供该项。
+    % 若填写了 majorClass，封面就用它；否则回落到 major。
+    majorClass .tl_set:N = \l__ksuthesis_value_major_class_tl,
+    class .tl_set:N = \l__ksuthesis_value_class_tl,
+    % 课程名称，读书报告使用
+    course .tl_set:N = \l__ksuthesis_value_course_tl,
+    author .tl_set:N = \l__ksuthesis_value_author_tl,
+    studentId .tl_set:N = \l__ksuthesis_value_student_id_tl,
+    % 指导教师
+    supervisor .tl_set:N = \l__ksuthesis_value_supervisor_tl,
+    % 喀大封面第 6 行「完成日期」（并进信息栏，不另设底部的独立日期行）
+    completionDate .tl_set:N = \l__ksuthesis_value_completion_date_tl,
+    % 因为默认不显示，所以不需要设置初始值。
+    externalSupervisor .tl_set:N = \l__ksuthesis_value_external_supervisor_tl,
+    % 任课教师，读书报告使用
+    teacher .tl_set:N = \l__ksuthesis_value_teacher_tl,
+    % 上课学期，读书报告使用
+    semester .tl_set:N = \l__ksuthesis_value_semester_tl,
+    keywords .tl_set:N = \l__ksuthesis_value_keywords_tl,
+    % 同上：占位文字，不再沿用上游示例的关键词。
+    keywords .initial:n = {请在此填写中文关键词；用分号隔开},
+    keywordsEn .tl_set:N = \l__ksuthesis_value_keywords_en_tl,
+    keywordsEn .initial:n = {Keywords in English, separated by semicolons},
+    translationTitle .tl_set:N = \l__ksuthesis_value_trans_title_tl,
+    translationOriginTitle .tl_set:N = \l__ksuthesis_value_trans_origin_title_tl,
+    % 英文摘要页使用的英文作者名（英文模板的封面也会用到）
+    authorEn .tl_set:N = \l__ksuthesis_value_author_en_tl,
+  }
+\keys_define:nn { ksuthesis / misc }
+{
+    % 表格字体大小，默认为 5 号字体。
+    tabularFontSize .tl_set:N = \l__ksuthesis_misc_tabular_font_size_tl,
+    tabularFontSize .initial:n = {6},
+    autoref / algo .tl_set:N = \l__ksuthesis_misc_autoref_algo_tl,
+    autoref / algo .initial:n = {\g__ksuthesis_const_autoref_algo_tl},
+    autoref / them .tl_set:N = \themautorefname,
+    autoref / them .initial:n = {\g__ksuthesis_const_autoref_them_tl},
+    autoref / lem .tl_set:N = \lemautorefname,
+    autoref / lem .initial:n = {\g__ksuthesis_const_autoref_lem_tl},
+    autoref / prop .tl_set:N = \propautorefname,
+    autoref / prop .initial:n = {\g__ksuthesis_const_autoref_prop_tl},
+    autoref / cor .tl_set:N = \corautorefname,
+    autoref / cor .initial:n = {\g__ksuthesis_const_autoref_cor_tl},
+    autoref / axi .tl_set:N = \axiautorefname,
+    autoref / axi .initial:n = {\g__ksuthesis_const_autoref_axi_tl},
+    autoref / defn .tl_set:N = \defnautorefname,
+    autoref / defn .initial:n = {\g__ksuthesis_const_autoref_defn_tl},
+    autoref / conj .tl_set:N = \conjautorefname,
+    autoref / conj .initial:n = {\g__ksuthesis_const_autoref_conj_tl},
+    autoref / exmp .tl_set:N = \exmpautorefname,
+    autoref / exmp .initial:n = {\g__ksuthesis_const_autoref_exmp_tl},
+    autoref / case .tl_set:N = \caseautorefname,
+    autoref / case .initial:n = {\g__ksuthesis_const_autoref_case_tl},
+    autoref / rem .tl_set:N = \remautorefname,
+    autoref / rem .initial:n = {\g__ksuthesis_const_autoref_rem_tl},
+    hideLinks .bool_set:N = \l__ksuthesis_misc_hide_links_bool,
+    hideLinks .initial:n = {true},
+    autoref / figure .tl_set:N = \figureautorefname,
+    autoref / figure .initial:n = {\g__ksuthesis_const_autoref_fig_tl},
+    autoref / table .tl_set:N = \tableautorefname,
+    autoref / table .initial:n = {\g__ksuthesis_const_autoref_tab_tl},
+    autoref / equ .tl_set:N = \equationautorefname,
+    autoref / equ .initial:n = {\g__ksuthesis_const_autoref_equ_tl},
+    % 浮动体相关的各种间距
+    floatSeparation .tl_set:N = \l__ksuthesis_misc_float_separation_tl,
+    floatSeparation .initial:n = {0},
+    algorithmSeparation .tl_set:N = \l__ksuthesis_misc_algorithm_separation_tl,
+    algorithmSeparation .initial:n = {12pt plus 4pt minus 4pt},
+    tabularRowSeparation .tl_set:N = \l__ksuthesis_misc_tabular_row_separation_tl,
+    tabularRowSeparation .initial:n = {1},
+  }
+\keys_define:nn { ksuthesis / const }
+{
+    autoref .meta:nn = { ksuthesis / const / autoref } { #1 },
+    style .meta:nn = { ksuthesis / const / style } { #1 },
+    info .meta:nn = { ksuthesis / const / info } { #1 },
+    heading .meta:nn = { ksuthesis / const / heading } { #1 },
+  }
+\keys_define:nn { ksuthesis / const / autoref }
+{
+    algo .tl_set:N = \g__ksuthesis_const_autoref_algo_tl,
+    algo .initial:n = {\__ksuthesis_get_const:n {algo}},
+    them .tl_set:N = \g__ksuthesis_const_autoref_them_tl,
+    them .initial:n = {\__ksuthesis_get_const:n {them}},
+    lem .tl_set:N = \g__ksuthesis_const_autoref_lem_tl,
+    lem .initial:n = {\__ksuthesis_get_const:n {lem}},
+    prop .tl_set:N = \g__ksuthesis_const_autoref_prop_tl,
+    prop .initial:n = {\__ksuthesis_get_const:n {prop}},
+    cor .tl_set:N = \g__ksuthesis_const_autoref_cor_tl,
+    cor .initial:n = {\__ksuthesis_get_const:n {cor}},
+    axi .tl_set:N = \g__ksuthesis_const_autoref_axi_tl,
+    axi .initial:n = {\__ksuthesis_get_const:n {axi}},
+    defn .tl_set:N = \g__ksuthesis_const_autoref_defn_tl,
+    defn .initial:n = {\__ksuthesis_get_const:n {defn}},
+    conj .tl_set:N = \g__ksuthesis_const_autoref_conj_tl,
+    conj .initial:n = {\__ksuthesis_get_const:n {conj}},
+    exmp .tl_set:N = \g__ksuthesis_const_autoref_exmp_tl,
+    exmp .initial:n = {\__ksuthesis_get_const:n {exmp}},
+    case .tl_set:N = \g__ksuthesis_const_autoref_case_tl,
+    case .initial:n = {\__ksuthesis_get_const:n {case}},
+    rem .tl_set:N = \g__ksuthesis_const_autoref_rem_tl,
+    rem .initial:n = {\__ksuthesis_get_const:n {rem}},
+    figure .tl_set:N = \g__ksuthesis_const_autoref_fig_tl,
+    figure .initial:n =  {\__ksuthesis_get_const:n {fig}},
+    table .tl_set:N = \g__ksuthesis_const_autoref_tab_tl,
+    table .initial:n =  {\__ksuthesis_get_const:n {tab}},
+    equ .tl_set:N = \g__ksuthesis_const_autoref_equ_tl,
+    equ .initial:n = {\__ksuthesis_get_const:n {equ}},
+  }
+\keys_define:nn { ksuthesis / const / style }
+{
+    substituteSymbol .tl_set:N = \g__ksuthesis_const_substitute_symbol_tl,
+    substituteSymbol .initial:n = {*},
+  }
+\keys_define:nn { ksuthesis / const / info }
+{
+    degree .tl_set:N = \g__ksuthesis_const_info_degree_tl,
+    degree .initial:n = {\c__ksuthesis_auto_tl},
+    major .tl_set:N = \g__ksuthesis_const_info_major_tl,
+    major .initial:n = {\c__ksuthesis_auto_tl},
+  }
+\keys_define:nn { ksuthesis / const / heading }
+{
+    acknowledgements .tl_set:N = \g__ksuthesis_const_heading_acknowledgements_tl,
+    acknowledgements .initial:n = {
+      \__ksuthesis_get_const:n {ack}
+    },
+  }
+\tl_new:N \l__ksuthesis_style_head_tl
+% 【劳动教育分支｜1.0.0-labor-education】课程论文开关：true 时封面大字与页眉改用
+%   「劳动教育」，由 \KSUSetup 末尾（ksu-cover.sty）统一覆盖，与 style/head、
+%   style/headline 的书写顺序无关。设 false 即回到标准毕业论文的「本科毕业论文」。
+%   本分支当前版本为 1.0.0 正式版（历史自 1.9.0 测试版分叉），含 1.9 测试版全部符合性修复。
+\bool_new:N \l__ksuthesis_style_course_paper_bool
+\keys_define:nn { ksuthesis / style }
+{
+  coursePaper .bool_set:N = \l__ksuthesis_style_course_paper_bool,
+  coursePaper .initial:n = {true},
+  head .tl_set:N = \l__ksuthesis_style_head_tl,
+  head .initial:n = {
+    \clist_item:Nn \c__ksuthesis_bachelor_thesis_header_clist \g__ksuthesis_thesis_type_int
+  },
+  headline .tl_set:N = \l__ksuthesis_style_headline_tl,
+  headline .initial:n = {
+    \clist_item:Nn \c__ksuthesis_bachelor_thesis_headline_clist \g__ksuthesis_thesis_type_int
+  },
+  bibliographyIndent .bool_set:N = \l__ksuthesis_style_bibliography_indent_bool,
+  bibliographyIndent .initial:n = {true},
+  pageVerticalAlign .choices:nn = {top, scattered} {
+    \tl_if_eq:NnTF \l_keys_choice_tl {top}
+      { \raggedbottom }
+      { \flushbottom }
+  },
+  pageVerticalAlign .initial:n = {top},
+  non-CJK-font-in-headings .choice:,
+  non-CJK-font-in-headings / serif .code:n = { \bool_set_false:N \l__ksuthesis_arial_as_title_font_bool },
+  non-CJK-font-in-headings / sans .code:n = { \bool_set_true:N \l__ksuthesis_arial_as_title_font_bool },
+  non-CJK-font-in-headings .initial:n = {serif},
+  % 数学字体配置
+  mathFont .choices:nn = {
+    asana, bonum, cm, concrete, dejavu, erewhon, euler,
+    fira, garamond, gfsneohellenic, kp, libertinus, lm, newcm,
+    pagella, schola, stix, stix2, termes, xcharter, xits, none,
+    } { \tl_set_eq:NN \l__ksuthesis_style_math_font_tl \l_keys_choice_tl },
+  mathFont .initial:n = {cm},
+  % Options that will be pass to `unicode-math` pkgs.
+  unicodeMathOptions .tl_set:N = \l__ksuthesis_unicode_math_options_tl,
+  % Windows 平台开启宋体伪粗体。
+  windowsSimSunFakeBold .bool_set:N = \l__ksuthesis_style_windows_simsum_fake_bold,
+  windowsSimSunFakeBold .initial:n = {false},
+  % 本机缺少学校指定字体（华文新魏 / 华文行楷）时是否仍继续编译：
+  %   false（默认）= 报错中止，并写出 font-missing-report.txt（首行「非模板问题」，
+  %                  可整份复制给任意 AI 求解）；
+  %   true         = 回落排版（封面题目回落黑体、页眉回落宋体）并警告，
+  %                  仅供临时预览排版用 —— 交付前必须解决，否则
+  %                  python verify.py 的两项字体检查会报 FAIL。
+  % 说明：模板不自带这两个商业字体，只自动调用本机已安装的字体。
+  allowMissingFonts .bool_set:N = \l__ksuthesis_style_allow_missing_fonts_bool,
+  allowMissingFonts .initial:n = {false},
+  % 控制英文是否使用 hyphen 进行换行
+  hyphen .bool_set:N = \l__ksuthesis_style_hyphen_bool,
+  hyphen .initial:n = {true},
+  % 控制公式和上下文的距离
+  mathAboveDisplaySkip .dim_set:N = \l__ksuthesis_style_math_above_display_skip_dim,
+  mathAboveDisplaySkip .initial:n = {10pt},
+  mathBelowDisplaySkip .dim_set:N = \l__ksuthesis_style_math_below_display_skip_dim,
+  mathBelowDisplaySkip .initial:n = {10pt},
+  betterTimesNewRoman .bool_set:N = \l__ksuthesis_style_better_new_roman_bool,
+  betterTimesNewRoman .initial:n = {false},
+}
+\keys_define:nn { ksuthesis / TOC }
+{
+  title .tl_set:N = \l__ksuthesis_toc_title_tl,
+  title .initial:n = {
+    \__ksuthesis_if_thesis_english:TF {
+      Table~of~Contents
+    } {
+      目\__ksuthesis_label_space: 录
+    }
+  },
+  abstract .bool_set:N = \l__ksuthesis_add_abstract_to_toc_bool,
+  abstract .initial:n = {true},
+  abstractEn .bool_set:N = \l__ksuthesis_add_abstract_en_to_toc_bool,
+  abstractEn .initial:n = {true},
+  TOC .bool_set:N = \l__ksuthesis_add_toc_to_toc_bool,
+  TOC .initial:n = {false},
+  symbols .bool_set:N = \l__ksuthesis_add_symbols_to_toc_bool,
+  symbols .initial:n = {true},
+}
+\tl_new:N \l__ksuthesis_appendices_title_tl
+\tl_new:N \l__ksuthesis_appendix_toc_title_tl
+\keys_define:nn { ksuthesis / appendices }
+{
+  chapterLevel .bool_set:N = \l__ksuthesis_appendices_chapter_level_bool,
+  title .tl_set:N = \l__ksuthesis_appendices_title_tl,
+  TOCTitle .tl_set:N = \l__ksuthesis_appendix_toc_title_tl,
+}
+\keys_define:nn { ksuthesis / publications }
+{
+  sorting .bool_set:N = \l__ksuthesis_publications_sorting_bool,
+  sorting .initial:n = {true},
+  omit .bool_set:N = \l__ksuthesis_publications_omit_bool,
+  omit .initial:n = {false},
+  maxbibnames .int_set:N = \l__ksuthesis_publications_maxbibnames_int,
+  maxbibnames .initial:n = {10},
+  minbibnames .int_set:N = \l__ksuthesis_publications_minbibnames_int,
+  minbibnames .initial:n = {10},
+}
+\keys_define:nn { ksuthesis / acknowledgements }
+{
+  showTitleInPeerReview .bool_set:N = \l__ksuthesis_acknowledgements_show_title_in_peer_review_bool,
+  % 此处暂且填充默认值为`false`，待确定`\g__ksuthesis_thesis_type_int`后再根据论文类型覆盖默认值
+  showTitleInPeerReview .initial:n = {false},
+}
+\keys_define:nn { ksuthesis-internal / pre-frontmatter }
+{
+  % 是否将标题加入PDF书签
+  bookmarked .bool_set:N = \l__ksuthesis_internal__pre_frontmatter__bookmarked_bool,
+}
+\keys_define:nn { ksuthesis-internal / conclusion }
+{
+  title .tl_set:N = \l__ksuthesis_internal__conclusion__title_tl,
+}

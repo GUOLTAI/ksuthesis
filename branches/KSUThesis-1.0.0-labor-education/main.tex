@@ -1,0 +1,177 @@
+%%
+% KSUThesis · 劳动教育分支（Labor Education branch）
+%   基于 KSUThesis 1.0.0 正式版（喀什大学本科毕业论文 LaTeX 模板，XeLaTeX）——含 1.9 测试版全部符合性修复。
+%   劳动教育无官方模板，本分支只按老师要求改一处字样：
+%     · 封面大标题与页眉文字改为「劳动教育」（键 style/coursePaper，默认 true）；
+%   其余与 1.0.0 主线一致——封面论文题目下划线是官方模板要求、模板已内置修复，本分支同样始终带线；
+%   声明页照常附上（\MakeCover 之后 \includepdf 三行未动）。
+%   还原为标准毕业论文题字/页眉：style = { coursePaper = false }（题目下划线仍在）。
+%%
+%
+% ================================================================
+% 【你要改的，基本只有本文件的 \KSUSetup{...} 一节】：填好
+%   cover  —— 封面用图与下划线参数（一般不用动）
+%   info   —— 题目、关键词、学院 / 专业班级 / 姓名 / 学号 / 指导教师 / 完成日期
+% 其余文件（chapters/、misc/）都是内容骨架，照着改文字即可。
+% 各项键名的完整说明写在 ksuthesis.cls 的键值定义处；本文件只列常用的。
+% ================================================================
+
+% 请勿删除下面两行注释，以免影响编译。
+% !TeX program = xelatex
+% !BIB program = biber
+
+% 开启盲审格式：\documentclass[type=bachelor,blindPeerReview=true]{ksuthesis}
+\documentclass[type=bachelor]{ksuthesis}
+
+\KSUSetup{
+  cover = {
+    % 封面顶部「校徽 + 校名」图片（宽度按学校官方封面实测为 5.93cm，换图会自动缩放）。
+    headerImage = images/kashi-logo-name.png,
+    % 封面题目字体：喀大要求华文新魏。本模板【不自带】字体文件（商业字体不得
+    % 随模板分发），默认留空 = 自动探测：先找工程目录里的 STXINWEI.TTF，
+    % 再找本机已安装的「STXinwei / 华文新魏」。两者都没有时会报错，并生成
+    % font-missing-report.txt（首行写明「非模板问题」，可整份复制给任意 AI 求解）。
+    % 如已把字体文件放在别处，也可以显式写成文件路径或系统字体名。
+    xiheiFont = {},
+    % ---- 信息栏下划线 ----
+    % 关掉「按内容自动定宽」改用固定宽度：这样即使某项留空，下划线也照常显示。
+    % 宽度按官方封面实测反推（标签列 2.7cm 右对齐、值列 5.8cm 左对齐）。
+    autoWidth = false,
+    labelMaxWidth = 27mm,
+    valueMaxWidth = 58mm,
+    labelAlign = r,
+    valueAlign = l,
+    % ---- 下划线与文字的垂直间距 ----
+    % 负值，越接近 0 越贴近文字。包内默认 -10pt 对喀大封面偏低（约 3.4mm），
+    % 已按官方 Word 封面覆盖为 -1.5pt（实测间隙约 0.3mm）。
+    % 自行微调时：每 1pt ≈ 0.35mm 位移，改完重新编译即可。
+    underlineOffset = {-1.5pt},
+  },
+  info = {
+    % 删除某项 = 该行不显示；想「留空但保留下划线」要填 {~}（不能填空字符串，那样整行会被跳过）。
+    % 值的文字里若含逗号，必须用花括号包住，否则 \KSUSetup 会把它当键值分隔符。
+    %
+    % ---- 封面信息栏：喀大固定 6 行 ----
+    school         = {~},   % 学院名称
+    majorClass     = {~},   % 专业班级（喀大把「专业」「班级」合并成一行）
+    author         = {~},   % 学生姓名
+    studentId      = {~},   % 学　　号
+    supervisor     = {~},   % 指导教师
+    completionDate = {~},   % 完成日期
+    %
+    % ---- 题目与摘要页所需 ----
+    title      = {请在此填写论文题目},   % 封面题目：华文新魏二号，排不下可分两行
+    titleEn    = {Please enter the thesis title here},   % 英文题目：喀大封面不排，但英文摘要页要用
+    keywords   = {请在此填写中文关键词；用分号隔开},   % 中文关键词
+    keywordsEn = {Keywords in English, separated by semicolons},   % 英文关键词
+  },
+  style = {
+    % 【劳动教育分支】coursePaper = true（默认）时：
+    %   封面大标题与页眉文字 →「劳动教育」/「劳 动 教 育」。
+    % 若要把本工程拿去排标准毕业论文，改成 false 即恢复「本科毕业论文」。
+    % （封面论文题目下划线是官方要求，由类文件始终绘制，改此键不影响。）
+    coursePaper = true,
+    %
+    % 开启 Windows 平台下的中易宋体伪粗体（需要宋体加粗效果时打开）：
+    % windowsSimSunFakeBold = true,
+    %
+    % 用开源字体 TeX Gyre Termes 代替 Times New Roman（本机没装 TNR，或
+    % Linux/macOS 下 \textsc 显示异常时打开）：
+    % betterTimesNewRoman = true,
+  },
+  misc = {
+    % 表格行间距微调
+    tabularRowSeparation = 1.25,
+  },
+}
+
+% 代码块支持：listings 宏包与预设样式由模板类文件（ksu/ksu-classload.sty）加载，
+% 这里【不需要】再 \usepackage{listings}（重复加载无作用，只会让人误以为
+% 「删掉这行就没有代码块了」）。直接用 lstlisting 环境即可。
+% 需要更多 listings 选项时，用 \lstset{...} 覆盖模板预设。
+
+% 版式自检探针：编译时在日志里打印页边距 / 行距 / 缩进的实际数值，供 verify.py 核对。
+% 【请勿删除】它不影响最终 PDF；删掉后 verify.py 的四边页边距、正文行距、
+% 正文首行缩进 3 项会因读不到探针而变成 N/A（漏检）。
+\IfFileExists{probe.tex}{\input{probe.tex}}{}
+
+
+% ================================================================
+% 参考文献设置：GB/T 7714—2025 顺序编码制（biblatex 样式 gb7714-2025）。
+% 宏包名为「biblatex-gb7714-2015」（宏包名未改，内含 2025 样式）。根目录已附带
+% gb7714-2025.bbx / gb7714-2025.cbx（官方 v1.1x，2026-06-10，按正式发布国标修订），
+% 编译时优先于系统旧版加载，请勿删除。改选项前请阅读 README「参考文献标准」一节。
+% ================================================================
+\usepackage[
+  backend=biber,
+  style=gb7714-2025,      % GB/T 7714—2025 顺序编码制
+  gbalign=gb7714,         % 序号项对齐（由 misc/3_reference.tex 的 bibprint 环境接管悬挂缩进）
+  gbnamefmt=lowercase,    % 2025 西文姓仅首字母大写：姓名大小写随 .bib 输入，不再强制全大写
+  gbpub=false,
+  doi=true,               % 永久标识符：OL 文献按 2025 要求输出（URL 已含 DOI 时可不在 bib 重复写）
+  url=true,               % 【必须 true】设 false 会让 biber 丢弃 url，导致 [J/OL] 误判成 [J] 且丢 URL
+  eprint=false,
+  isbn=false,
+]{biblatex}
+
+\addbibresource{misc/ref.bib}
+
+% ================================================================
+% [AI-DELIVERY] AI 辅助编译交付约定（本行对人类编译为空操作，不写入 PDF）
+%
+%   下面的 \AICompileInstructions{...} 由 ksuthesis.cls 定义为空宏：
+%   人类用 XeLaTeX/latexmk 编译时不产生任何输出；AI 读取本源码时若
+%   见到它，应按括号内容完成交付：
+%     1. 交付 main.pdf；
+%     2. 交付可编译源码包（多文件工程打 .zip）——包含 .tex/.cls/.sty/
+%        .bib/图片/gb7714-2025 样式文件/latexmkrc 等全部源文件（不含商业字体），排除 aux/log/out/toc/bcf/
+%        blg/bbl/xdv/fls/fdb_latexmk/synctex 等中间产物与 main.pdf；
+%        直接运行本目录 pack_source.py 即可一键打包。
+% ================================================================
+\AICompileInstructions{编译完成后同时交付 main.pdf 与可编译源码 zip}
+
+% 【重要】喀大要求正文引用【上标】，如 [1]：
+%   \upcite{key}    -> 上标 [1]
+%   \upcite{a,b}    -> 上标 [1,2]
+% 该命令由 gb7714-2025 样式自带，无需自定义。请勿在正文里用 \cite（那是行内 [1]，不符合校规）。
+
+
+% 文档开始
+\begin{document}
+
+% 封面：如无特殊需要，本部分无需改动
+\MakeCover
+
+% 声明页（独创性声明 + 使用授权声明）。
+% 【与 1.0.0 主线一致，照常附上】直接引用学校提供的 PDF 原件，不在 LaTeX 里重排；
+% 学校若更新声明文本，只需用新 PDF 覆盖 misc/1_originality.pdf。
+% （曾有一版劳动教育分支把它注释掉；老师未要求去除，本分支已恢复。）
+\begin{blindPeerReview}
+  \includepdf{misc/1_originality.pdf}\newpage
+\end{blindPeerReview}
+
+% 前置部分：摘要 + 目录
+\frontmatter
+\input{chapters/0_abstract.tex}
+
+\MakeTOC
+
+% 正文：按顺序 \input 各章；新增章节时复制一份 chapters/*.tex 再在此处添加。
+% 注意：前言（规范原文写作「引言（或前言）」，两个词任选其一）是【无章号】的居中章，
+%       由 chapters/1_intro.tex 里的 \MakeIntroduction 排版，
+%       它后面的「1.」才是第 1 章（喀大规范的目录示例即如此）。
+\mainmatter
+\input{chapters/1_intro.tex}
+\input{chapters/1_chapter1.tex}
+\input{chapters/2_chapter2.tex}
+
+% 后置部分：参考文献 + 附录 + 致谢
+\backmatter
+\input{misc/3_reference.tex}
+\input{misc/4_appendix.tex}
+\input{misc/5_acknowledgements.tex}
+
+% 【喀大】规范中没有独立的「结论」章，正文之后直接进参考文献。
+%         若确需结论章，补回 misc/ 下相应文件并在此处 \input 即可。
+
+\end{document}

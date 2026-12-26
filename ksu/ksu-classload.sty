@@ -1,0 +1,68 @@
+%%
+%% ksuthesis 模块：加载 ctexbook、geometry 与基础宏包
+%%
+\LoadClass[zihao=-4,]{ctexbook}
+\RequirePackage{geometry}
+\RequirePackage[table,xcdraw]{xcolor}
+\RequirePackage[bodytextleadingratio=1.56]{zhlineskip}
+\RequirePackage{titletoc}
+\RequirePackage{graphicx}
+\RequirePackage{fancyhdr}
+\RequirePackage[nodisplayskipstretch]{setspace}
+\RequirePackage{booktabs}
+\RequirePackage{multirow}
+% longtable：【必须由类文件加载】。
+%   手册 6.3.3 与 ksu-back.sty 的注释都在教用户「长表注解写在 \end{longtable} 之后」，
+%   而本文件此前没有加载它 —— 用户照手册写跨页长表会得到
+%   "! LaTeX Error: Environment longtable undefined."，紧随其后是一串
+%   \caption outside float / Misplaced \noalign / Misplaced alignment tab
+%   之类的连锁报错（实测 123 条），全都指不到根因。
+%   加载后 ksu-floats.sty 的三处 \@ifpackageloaded{longtable} 分支才会生效。
+\RequirePackage{longtable}
+\RequirePackage{tikz}
+\RequirePackage{etoolbox}
+\RequirePackage[bookmarksnumbered]{hyperref}
+\RequirePackage[strut=off]{caption}
+\RequirePackage{array}
+\RequirePackage{amsmath}
+\RequirePackage{amssymb}
+\RequirePackage{pifont}
+\RequirePackage{amsthm}
+\RequirePackage{pdfpages}
+\RequirePackage{listings}
+\RequirePackage{enumitem}
+\RequirePackage{fmtcount}
+\pdfstringdefDisableCommands{%
+  \let\quad\empty
+}
+
+\int_gset:Nn \g__ksuthesis_head_zihao_int {5}
+\geometry{
+    a4paper,
+    % 喀大要求：上 3.5 / 下 3.5 / 左 3.0 / 右 2.8 cm（模板页边距不得随意改动）
+    % 说明：Word 的「3.5cm」与 LaTeX 的 1cm 在度量上略有出入（约 2.5mm 量级）。
+    %       如需与 Word 页面完全对齐，可给 top / bottom 各加 "+ 7bp" 补偿；
+    %       当前按规范写出的原始数值，未加补偿。
+    top = 3.5cm,
+    bottom = 3.5cm,
+    left = 3cm,
+    right = 2.8cm,
+    % 页眉框顶端距纸张顶 1.5cm —— 直接对应 Word 模板的「页眉距边界 1.5cm」
+    %         （docx: w:header="850" twips = 1.5cm）。
+    % ⚠️ headheight 必须【如实】声明为页眉盒的真实高度 29.63pt（= 校徽盒高
+    %    0.855cm=24.33pt + 行尾 vrule 深度 1.86mm=5.28pt）。原先写 20bp 小于
+    %    实际内容，于是：① 每页报一次 "fancyhdr Warning: \headheight is too small
+    %    ... Make it at least 29.61916pt"（本科页共 9 条）；② 页眉盒靠内容溢出
+    %    撑高，页眉横线位置由「内容高度」而非几何决定 —— 一旦页眉文字变长换行，
+    %    横线与校徽会整体下移。
+    %    注意单位用 pt（fancyhdr 报的就是 pt：29.61916pt ≈ 29.73bp，写 bp 仍会告警）。
+    %    headheight + headsep 仍恒等于 2cm，故【版心上沿、页眉线位置、页数均不变】。
+    %    ⚠️ 数值必须取 fancyhdr 报出的 29.61916pt 而不取整数 29.63pt ——
+    %      页眉内容是【底对齐到盒底】的，盒高多 0.011pt 就会让校徽与页眉线
+    %      整体下移 0.011pt（实测：用 29.63pt 时每页墨迹顶 58.356 → 58.367）。
+    headsep = 2cm - 29.61916pt,
+    headheight = 29.61916pt,
+    % 页脚基线距纸张底约 1.3cm —— 对应 Word 的「页脚距边界 1.6cm」
+    %         （docx: w:footer="907" twips = 1.6cm；1.6cm 是页脚区顶，基线再低约 0.3cm）。
+    footskip = 3.5cm - 1.3cm,
+  }

@@ -1,0 +1,305 @@
+%%
+%% ksuthesis 模块：封面、题名页、目录
+%%
+% 1.9 修复：封面「论文题目」带下划线 —— 官方模板本来就有：
+%   · 官方 docx 封面题目 run 带 <w:u w:val="single"/>（Word「下划线」）；
+%   · 官方《格式》PDF 第 1 页样张的题目「题目,华文新魏二号字,…」逐行带单线。
+%   用 xeCJKfntef 的 \CJKunderline*（换行时逐行带线；星号关闭「跳过标点」，
+%   使「，」「——」等标点下方也连续不断线，与 Word 整段下划线一致）。
+\RequirePackage{xeCJKfntef}
+\bool_if:NF \l__ksuthesis_style_hyphen_bool {
+  \hbadness=10000
+  \tolerance=1
+  \emergencystretch=\maxdimen
+  \hyphenpenalty=10000
+}
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+\lstdefinestyle{examplestyle}{
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5bp,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2
+}
+\lstset{style=examplestyle}
+\cs_set:Npn \listfigurename {\currentpdfbookmark{\c__ksuthesis_label_figure_tl}{ch:figures}\__ksuthesis_get_const:n {figure}}
+\cs_set:Npn \listtablename {\currentpdfbookmark{\c__ksuthesis_label_table_tl}{ch:tables}\__ksuthesis_get_const:n {table}}
+\theoremstyle{plain}
+\newtheorem{algo}{\__ksuthesis_get_const:n {algo}}[chapter]
+\newtheorem{them}{\__ksuthesis_get_const:n {them}}[chapter]
+\newtheorem{lem}{\__ksuthesis_get_const:n {lem}}[chapter]
+\newtheorem{prop}{\__ksuthesis_get_const:n {prop}}[chapter]
+\newtheorem{cor}{\__ksuthesis_get_const:n {cor}}[chapter]
+\newtheorem{axi}{\__ksuthesis_get_const:n {axi}}[chapter]
+\theoremstyle{definition}
+\newtheorem{defn}{\__ksuthesis_get_const:n {defn}}[chapter]
+\newtheorem{conj}{\__ksuthesis_get_const:n {conj}}[chapter]
+\newtheorem{exmp}{\__ksuthesis_get_const:n {exmp}}[chapter]
+\newtheorem{case}{\__ksuthesis_get_const:n {case}}
+\theoremstyle{remark}
+\newtheorem{rem}{\__ksuthesis_get_const:n {rem}}
+% 证毕符号（QED）修正
+% --------------------------------------------------------------
+% 现象：每条「证明」末行的最右端总有一个孤立的方块，看起来像定理前面
+%       凭空多了一个小黑点；末行排满时方块还会被挤到下一行独占一整行。
+%
+% 成因（三个条件叠加，均为本模板自身设定，不是渲染故障）：
+%   1. 此处曾把 \qedsymbol 设为 \blacksquare —— 实心黑方块
+%      （amsthm 的默认是空心的 \openbox，是模板主动改成了实心）；
+%   2. amsthm 的 \qed 用 \hfill 把符号推到行尾，与正文之间不保留固定间距；
+%   3. 证明末行通常很短，\hfill 于是撑开一大段空白，方块被甩到版心最右边。
+%
+% 修正：改回空心方块；把 \qed 里起「右推」作用的 \hfill 换成 \quad，
+%       让方块始终紧跟在末行文字之后（间距 = \quad = 12pt ≈ 4.23mm）。
+%
+% 说明：学校《撰写格式》对证毕符号没有任何规定（已核对规范原文）。
+%   如需换回实心，把下面的 \square 改成 \blacksquare；
+%   如需完全不显示，改成 \renewcommand{\qed}{}。
+% --------------------------------------------------------------
+\renewcommand{\qedsymbol}{\ensuremath{\square}}
+\renewcommand{\qed}{%
+    \ifmmode \mathqed
+    \else
+      \leavevmode\unskip\penalty9999 \hbox{}\nobreak\quad\hbox{\qedsymbol}%
+    \fi
+  }
+\cs_new_protected:Npn \__ksuthesis_dunderline:nnn #1#2#3 {
+  {\setbox0=\hbox{#3}\ooalign{\copy0\cr\rule[\dimexpr#1-#2\relax]{\wd0}{#2}}}
+}
+\cs_new_protected:Npn \__ksuthesis_dunderline:n #1 {
+  \__ksuthesis_dunderline:nnn {-1bp} {1bp} {#1}
+}
+\cs_new_protected:Npn \__ksuthesis_render_cover_entry:nn #1#2 {
+  % 喀大封面：标签（学院名称：等处）为加粗，值不加粗（Word 模板里 w:b 只加在标签 run 上）
+  \makebox[\l__ksuthesis_cover_label_max_width_dim][\l__ksuthesis_cover_label_align_tl]{
+    \tl_if_blank:VTF #1 {} {\bfseries #1}
+  }
+  \hspace{1ex}
+  \__ksuthesis_dunderline:nnn{\l__ksuthesis_cover_underline_offset_dim}
+    {\l__ksuthesis_cover_underline_thickness_dim}{
+    \makebox[\l__ksuthesis_cover_value_max_width_dim][\l__ksuthesis_cover_value_align_tl]{#2}
+  }\par
+}
+
+\cs_new:Nn \__ksuthesis_cover_entry_rendered_width: {
+  \l__ksuthesis_cover_label_max_width_dim + 1ex + \l__ksuthesis_cover_value_max_width_dim
+}
+\cs_new_protected:Npn \__ksuthesis_get_text_width:Nn #1#2
+{
+    \hbox_set:Nn \l_tmpa_box {#2}
+    \dim_set:Nn #1 { \box_wd:N \l_tmpa_box }
+  }
+\cs_generate_variant:Nn \__ksuthesis_get_text_width:Nn { NV }
+\cs_new_protected:Npn \__ksuthesis_get_max_text_width:NN #1#2
+{
+    \group_begin:
+      \seq_set_eq:NN \l__ksuthesis_tmpa_seq #2
+      \dim_zero:N #1
+      \dim_zero_new:N \l__ksuthesis_tmpa_dim
+      \bool_until_do:nn { \seq_if_empty_p:N \l__ksuthesis_tmpa_seq }
+        {
+          \seq_pop_left:NN \l__ksuthesis_tmpa_seq \l__ksuthesis_tmpa_tl
+          \__ksuthesis_get_text_width:NV \l__ksuthesis_tmpa_dim \l__ksuthesis_tmpa_tl
+          \dim_gset:Nn #1 { \dim_max:nn {#1} { \l__ksuthesis_tmpa_dim } }
+        }
+    \group_end:
+  }
+\cs_new_protected:Npn \__ksuthesis_parse_entry:nn #1 #2 {
+  \seq_clear:N \l__ksuthesis_tmp_left_seq
+  \seq_clear:N \l__ksuthesis_tmp_right_seq
+
+  % 只处理 value 非空的项
+  \tl_set:Nn \l_tmpa_tl {#2}
+  \tl_if_empty:xTF {\l_tmpa_tl} {} {
+    \seq_set_split:Nnx \l__ksuthesis_tmp_right_seq {\\} {#2}
+    \seq_map_inline:Nn \l__ksuthesis_tmp_right_seq {
+      \seq_put_right:Nn \l__ksuthesis_tmp_left_seq {}
+    }
+    \seq_put_left:Nn \l__ksuthesis_tmp_left_seq {#1\l__ksuthesis_cover_delimiter_tl}
+    \seq_pop_right:NN \l__ksuthesis_tmp_left_seq \g__ksuthesis_trashcan_tl
+  }
+}
+\msg_new:nnn { ksuthesis } { render-cover-entry/overfull-hbox }
+{
+    One~or~more~cover~entries~are~too~wide,~which~may~result~in~poor~layout.\\
+    To~fix~it,~please~split~long~entries~into~multiple~lines~by~inserting~“\c_backslash_str\c_backslash_str”.\\
+    \__ksuthesis_warning_footer:n { render-cover-entry/overfull-hbox }
+  }
+\cs_new_protected:Npn \__ksuthesis_render_cover_entry:N #1 {
+  % 左边是标签，右边是值。
+  % 形如：
+  % { {label_1} {value_1}, {label_2} {value 2} }
+  % 首先转换成 seq 类型。
+  \seq_set_from_clist:NN \l__ksuthesis_input_seq #1
+  \seq_map_inline:Nn \l__ksuthesis_input_seq {
+    % 然后对于每一对 label 和 value，首先查找
+    % value 中是否含有 \\ 字符，如果有，则将其分割成多个
+    % label - value 对。
+    % 比如 {label_1} {value \\ 1} 会被转换成
+    % { {label_1} {value}, {} {1} }
+    \__ksuthesis_parse_entry:nn ##1
+    % 然后将这些 label - value 对添加到 \l__ksuthesis_right_seq
+    % 或者 \l__ksuthesis_left_seq 中。
+    % left 就是 label，right 就是 value。
+    \seq_concat:NNN \l__ksuthesis_right_seq \l__ksuthesis_right_seq \l__ksuthesis_tmp_right_seq
+    \seq_concat:NNN \l__ksuthesis_left_seq \l__ksuthesis_left_seq \l__ksuthesis_tmp_left_seq
+  }
+
+  % 如果用户选择自动计算最大宽度，则计算最大宽度。
+  \bool_if:NT \l__ksuthesis_cover_auto_width_bool {
+    \__ksuthesis_get_max_text_width:NN \l__ksuthesis_cover_label_max_width_dim \l__ksuthesis_left_seq
+    \__ksuthesis_get_max_text_width:NN \l__ksuthesis_cover_value_max_width_dim \l__ksuthesis_right_seq
+    % 在 value 两边加上空白，避免文本太靠边。
+    \dim_add:Nn \l__ksuthesis_cover_value_max_width_dim { \l__ksuthesis_cover_auto_width_padding_dim * 2 }
+  }
+  \dim_compare:nNnT { \linewidth } < { \__ksuthesis_cover_entry_rendered_width: } {
+    \msg_warning:nn {ksuthesis} {render-cover-entry/overfull-hbox}
+  }
+
+  % 最后，根据宽度渲染 label 和 value 对。
+  \group_begin:
+    \bool_until_do:nn { \seq_if_empty_p:N \l__ksuthesis_left_seq }
+      {
+        \seq_pop_left:NN \l__ksuthesis_left_seq \l__ksuthesis_tmpa_tl
+        \seq_pop_left:NN \l__ksuthesis_right_seq \l__ksuthesis_tmpb_tl
+        \__ksuthesis_render_cover_entry:nn {\l__ksuthesis_tmpa_tl} {\l__ksuthesis_tmpb_tl}
+      }
+  \group_end:
+}
+\DeclareDocumentCommand \KSUSetup { m }
+{
+    \keys_set:nn { ksuthesis } { #1 }
+    \__ksuthesis_resolve_auto_values:
+  }
+\DeclareDocumentCommand \BigStar { }
+{ \ding{72} }
+\NewDocumentEnvironment {blindPeerReview} {O{\c_true_bool} +b}
+{
+    \bool_if:nTF {\g__ksuthesis_blind_mode_bool && #1} {} {
+      #2
+    }
+  } {}
+\RenewDocumentCommand \cleardoublepage { }
+{
+    \clearpage
+    \bool_if:NT \g__ksuthesis_twoside_bool
+      {
+        \int_if_odd:nF {\c@page}
+          { \hbox:n { } \thispagestyle { empty } \newpage }
+      }
+  }
+\DeclareDocumentCommand \SecretInfo { m o }
+{
+    \IfValueTF {#2} {
+      \__ksuthesis_secret_info:nn {#1} {#2}
+    } {
+      \__ksuthesis_secret_info:n {#1}
+    }
+  }
+% ============================================================================
+% 【社会调查/社会实践分支】封面按班主任下发的 Word 模板重做
+%
+%   依据《社会调查/社会实践论文模板.docx》（Word 导出的 PDF 实测，单位 pt，
+%   原点在纸张左上角；实测值见 BRANCH.md）：
+%     · 校徽（图片 images/ksu-logo-cover.png，Word 中 3.75cm 见方）：x=244.56..350.76、y≈125.2；
+%     · 校名书法（images/ksu-name.png，9.34cm 宽）：墨迹 y=234.96..313.44、x=167.28..423.60；
+%     · 大标题「社会调查 / 社会实践」（style/headline）：宋体加粗 38pt、无字间距、
+%       居中，墨迹 y=325.68..362.16；
+%     · 论文题目（info/title）：华文新魏 22pt 加粗（Word run 带 <w:b/>，实测笔画明显
+%       比 1.9 主线的非加粗更粗）、单倍行距（行距 30.24pt）、逐行带下划线：
+%       Word 下划线粗约 1.0pt（1.9 主线的 \ULthickness=0.4pt 只有 0.24pt，太细）；
+%     · 信息栏仅 4 行：学院名称 / 专业班级 / 学生姓名 / 班 主 任（无学号、指导教师、
+%       完成日期）；宋体 15pt 常规（标签不加粗）；整块缩进 60pt（x=136.58），
+%       值从 x=219.05 起（标签+「：」占 75pt，再空 7.5pt），下划线固定 x=211.68..481.68
+%       （宽 270pt、粗 0.72pt）；行距 29.16pt（Word 1.5 倍行距）。
+%     · 封面没有「独创性声明」页（本分支 main.tex 不引入 misc/1_originality.pdf）。
+%   全部用 TikZ overlay 按纸张坐标绝对定位，字号 / 字体仍由 LaTeX 正常排版。
+% ============================================================================
+\DeclareDocumentCommand \MakeCover { O{} }
+{
+    \group_begin:
+    \keys_set:nn { ksuthesis-internal / pre-frontmatter } { bookmarked = true }
+    \keys_set:nn { ksuthesis-internal / pre-frontmatter } { #1 }
+    \bool_if:NT \l__ksuthesis_internal__pre_frontmatter__bookmarked_bool {
+      \currentpdfbookmark{封面}{pre-frontmatter:cover}
+    }
+    \begin{titlepage}
+      \thispagestyle{empty}%
+      \begin{tikzpicture}[remember~picture,overlay]
+        % ---- 校名书法（9.34cm 宽；白底图片，先画在底层，后面校徽与大标题覆盖其上）----
+        \node[anchor=north~west,inner~sep=0,outer~sep=0]
+          at ([xshift=164.70bp,yshift=-218.22bp]current~page.north~west)
+          {\includegraphics[width=264.90bp]{images/ksu-name.png}};
+        % ---- 校徽（3.75cm 见方；画在校名图之上）----
+        \node[anchor=north~west,inner~sep=0,outer~sep=0]
+          at ([xshift=244.24bp,yshift=-125.20bp]current~page.north~west)
+          {\includegraphics[width=106.20bp]{images/ksu-logo-cover.png}};
+        % ---- 封面大标题：宋体加粗 38pt，居中（无字间距）----
+        \node[anchor=base,inner~sep=0,outer~sep=0]
+          at ([xshift=297.66bp,yshift=-357.78bp]current~page.north~west)
+          {\fontsize{38bp}{45.6bp}\selectfont\bfseries\songti
+           \l__ksuthesis_style_headline_tl 作业};
+        % ---- 论文题目：华文新魏 22pt 加粗 + 连续下划线（粗 1.0pt）----
+        \node[anchor=north,inner~sep=0,outer~sep=0]
+          at ([xshift=297.66bp,yshift=-397.10bp]current~page.north~west)
+          {\parbox[t]{442.24bp}{\centering\linespread{1}\fontsize{22bp}{30.24bp}\selectfont\bfseries
+           \__ksuthesis_xihei:n {}\CJKunderline*[thickness=1.0bp,depth=3.68bp]{\l__ksuthesis_value_title_tl}}};
+        % ---- 信息栏第 1 行：学院名称 ----
+        \node[anchor=base~west,inner~sep=0,outer~sep=0]
+          at ([xshift=136.58bp,yshift=-497.35bp]current~page.north~west)
+          {\fontsize{15bp}{29.16bp}\selectfont\songti 学院名称：};
+        \node[anchor=base~west,inner~sep=0,outer~sep=0]
+          at ([xshift=219.05bp,yshift=-497.35bp]current~page.north~west)
+          {\fontsize{15bp}{29.16bp}\selectfont\songti \l__ksuthesis_value_school_tl};
+        \draw[line~width=0.72bp]
+          ([xshift=211.68bp,yshift=-499.56bp]current~page.north~west) --
+          ([xshift=481.68bp,yshift=-499.56bp]current~page.north~west);
+        % ---- 信息栏第 2 行：专业班级 ----
+        \node[anchor=base~west,inner~sep=0,outer~sep=0]
+          at ([xshift=136.58bp,yshift=-526.51bp]current~page.north~west)
+          {\fontsize{15bp}{29.16bp}\selectfont\songti 专业班级：};
+        \node[anchor=base~west,inner~sep=0,outer~sep=0]
+          at ([xshift=219.05bp,yshift=-526.51bp]current~page.north~west)
+          {\fontsize{15bp}{29.16bp}\selectfont\songti \l__ksuthesis_value_major_class_tl};
+        \draw[line~width=0.72bp]
+          ([xshift=211.68bp,yshift=-528.72bp]current~page.north~west) --
+          ([xshift=481.68bp,yshift=-528.72bp]current~page.north~west);
+        % ---- 信息栏第 3 行：学生姓名 ----
+        \node[anchor=base~west,inner~sep=0,outer~sep=0]
+          at ([xshift=136.58bp,yshift=-555.67bp]current~page.north~west)
+          {\fontsize{15bp}{29.16bp}\selectfont\songti 学生姓名：};
+        \node[anchor=base~west,inner~sep=0,outer~sep=0]
+          at ([xshift=219.05bp,yshift=-555.67bp]current~page.north~west)
+          {\fontsize{15bp}{29.16bp}\selectfont\songti \l__ksuthesis_value_author_tl};
+        \draw[line~width=0.72bp]
+          ([xshift=211.68bp,yshift=-557.88bp]current~page.north~west) --
+          ([xshift=481.68bp,yshift=-557.88bp]current~page.north~west);
+        % ---- 信息栏第 4 行：班 主 任（Word 里「班 主 任」三字间各空 7.5pt）----
+        \node[anchor=base~west,inner~sep=0,outer~sep=0]
+          at ([xshift=136.58bp,yshift=-584.83bp]current~page.north~west)
+          {\fontsize{15bp}{29.16bp}\selectfont\songti
+           班\hspace{7.5bp}主\hspace{7.5bp}任：};
+        \node[anchor=base~west,inner~sep=0,outer~sep=0]
+          at ([xshift=219.05bp,yshift=-584.83bp]current~page.north~west)
+          {\fontsize{15bp}{29.16bp}\selectfont\songti \l__ksuthesis_value_supervisor_tl};
+        \draw[line~width=0.72bp]
+          ([xshift=211.68bp,yshift=-587.04bp]current~page.north~west) --
+          ([xshift=481.68bp,yshift=-587.04bp]current~page.north~west);
+      \end{tikzpicture}%
+    \end{titlepage}
+    \group_end:
+}
