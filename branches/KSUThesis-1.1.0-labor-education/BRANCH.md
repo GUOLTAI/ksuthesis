@@ -24,7 +24,7 @@
 | `ksu/ksu-cover.sty` | `\KSUSetup` 末尾追加：`coursePaper` 为真时把封面大标题（`headline`）与页眉文字（`head`）覆盖为「劳动教育」/「劳 动 教 育」。**其余与 1.9 逐字节一致**（题目下划线、`xeCJKfntef` 加载、`\__ksuthesis_cover_title_underlined:n` 都是 1.9 主线自带） |
 | `main.tex` | `style` 组写入 `coursePaper = true`；文件头注明分支与还原方法。**声明页与 1.9 一致照常附上**；封面题目下划线同 1.9 |
 | `verify.py` | 仅 V3/V4 两处：摘要字数、致谢字数的「剔除页眉/页脚」由按文字（`本科毕业论文`）改为按**页内位置**（`y<75` / `y>780`）——因本分支页眉是「劳 动 教 育」。其余 50 项（含 V9 封面题目下划线）判据同 1.9 |
-| `pack_source.py` | 允许顶层目录名 `KSUThesis-1.0.0-labor-education`；zip 名带 `-labor-education` 后缀；自排除正则兼容带后缀的旧包 |
+| `pack_source.py` | 允许顶层目录名 `KSUThesis-1.1.0-labor-education`；zip 名带 `-labor-education` 后缀；自排除正则兼容带后缀的旧包 |
 | `README.md` | 顶部改为分支说明（一处差异、还原方法、题目下划线属官方要求）；`verify.py` 计数 50 项 |
 | `AGENTS.md` | 顶部增加分支约定（AI 助手据此执行）；验收段同步 50 项与 9 项新增说明 |
 | `LICENSE` | 第三节修改声明 ⑧ 同步 1.9 新文本、⑨ 劳动教育分支条目 |
@@ -114,14 +114,14 @@ python verify.py                            → 通过 36 项 / 不适用 14 项
 
 ## 五、打包
 
-本分支的 `pack_source.py` 已放开目录名断言（允许 `KSUThesis-1.0.0-labor-education`），
+本分支的 `pack_source.py` 已放开目录名断言（允许 `KSUThesis-1.1.0-labor-education`），
 在工程根目录直接运行即可：
 
 ```
-python pack_source.py   →  已生成 ksuthesis-1.0.0-labor-education-source.zip（38 个源文件）
+python pack_source.py   →  已生成 ksuthesis-1.1.0-labor-education-source.zip（38 个源文件）
 ```
 
-zip 顶层目录为 `KSUThesis-1.0.0-labor-education/`，排除编译中间产物、`main.pdf`、
+zip 顶层目录为 `KSUThesis-1.1.0-labor-education/`，排除编译中间产物、`main.pdf`、
 `font-missing-report.txt` 与商业字体 TTF；保留 `misc/1_originality.pdf`、`manual.pdf`、
 `probe*.tex`。干净解压 → `latexmk` → `verify.py` 的回归结果：36 PASS / 14 N/A / 0 FAIL。
 
@@ -131,4 +131,9 @@ zip 顶层目录为 `KSUThesis-1.0.0-labor-education/`，排除编译中间产�
 
 ### 2026-12-26 正式版发布（1.0.0）
 
-本分支随主线同步发布为 **1.0.0 正式版**：`\ProvidesExplClass` 与类常量改为 `1.0.0`，目录名 `KSUThesis-1.0.0-labor-education`、zip 名 `ksuthesis-1.0.0-labor-education-source.zip`；参考文献执行 GB/T 7714—2025；随包 `manual.pdf` 更新为 1.0.0 正式版手册（含分支对照表与 50/53 项验收口径）。分支特有版式与验收判据不变。
+本分支随主线同步发布为 **1.0.0 正式版**：`\ProvidesExplClass` 与类常量改为 `1.0.0`，目录名 `KSUThesis-1.1.0-labor-education`、zip 名 `ksuthesis-1.1.0-labor-education-source.zip`；参考文献执行 GB/T 7714—2025；随包 `manual.pdf` 更新为 1.0.0 正式版手册（含分支对照表与 50/53 项验收口径）。分支特有版式与验收判据不变。
+
+## 版本同步说明（v1.1.0，2026-12-27）
+
+本分支随合集同步定版为 **1.1.0**（版本常量、目录名 `KSUThesis-1.1.0-labor-education`、zip 名 `ksuthesis-1.1.0-labor-education-source.zip` 与 `manual.pdf` 同步更新）；本分支版式代码与 50 项验收口径较 1.0.0 未改动。页眉压字修复仅涉及社会调查/社会实践分支。
+

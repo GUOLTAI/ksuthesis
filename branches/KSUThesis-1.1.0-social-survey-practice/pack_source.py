@@ -89,6 +89,7 @@ OUT = os.path.join(ROOT, OUT_NAME)
 # 明确不打包的文件名（编译产物、探针产物、临时图）
 EXCLUDE_NAME = {
     "main.pdf", "probe.pdf", "probe-heading.pdf", "probe-longtable.pdf",
+    "probe-firstline.pdf", ".probe-firstline.hash",
     "cover-only.pdf", "cover-1.png",
     ".probe-heading.hash", ".probe-longtable.hash",
     "main.synctex.gz", "probe-heading.synctex.gz",

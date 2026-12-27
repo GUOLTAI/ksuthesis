@@ -1193,6 +1193,80 @@ except Exception as _e:
     check('封面论文题目下划线连续（含标点不断开）', None, f'检查异常：{_e}')
 
 # ============================================================
+# V10 正文续页首行不压页眉复合线（页眉与正文首行均按 Word 坐标）
+#
+#   背景（使用者实测反馈）：
+#     · docx 标称上边距 top=2.5cm（70.87bp），但 Word 页眉复合线细线下沿在
+#       纸张顶 75.60–76.08bp（2.67–2.68cm）。Word 会自动把正文首行推到页眉边框
+#       之下（Word 导出 PDF 纯文字续页首行 bbox 顶 80.432bp、墨迹顶 80.88bp）。
+#     · 模板用 TikZ overlay 画页眉，overlay 不推开正文：原 topskip=12pt 时，
+#       非章首页（纯文字续页）首行 bbox 顶仅 72.513bp，被页眉粗/细线穿过。
+#     · 另一种错误修法是把页眉整体上移约 2.8mm 去「躲」正文——这偏离了 Word
+#       页眉位置（Word 页眉线/文字坐标是本分支底线，不得改动）。
+#   判据（probe-firstline.tex 连编 2 次使 remember picture 坐标生效，取第 2 页）：
+#     ① 页眉细线最下像素行 y 在 [75.2, 76.6]bp（Word 实测细线 75.60–75.84bp）；
+#     ② 第 2 页正文首行 bbox yMin 在 [79.0, 82.0]bp（Word 实测 80.432bp）；
+#     ③ 首行 bbox 顶高于细线底至少 3.5bp（不相交）。
+_V10_NAME = '续页首行不压页眉且页眉位置符合 Word'
+if args.skip_probe:
+    check(_V10_NAME, None, '已 --skip-probe')
+else:
+    _v10_tex = os.path.join(_PDIR, 'probe-firstline.tex')
+    _v10_pdf = os.path.join(_PDIR, 'probe-firstline.pdf')
+    if not os.path.exists(_v10_tex):
+        check(_V10_NAME, None, '无 probe-firstline.tex（不适用）')
+    else:
+        try:
+            for _ in range(2):
+                subprocess.run(['xelatex', '-interaction=nonstopmode', 'probe-firstline.tex'],
+                               cwd=_PDIR, capture_output=True)
+            _v10_log = io.open(os.path.join(_PDIR, 'probe-firstline.log'),
+                               encoding='utf-8', errors='replace').read()
+            _v10_err = re.findall(r'^!.*$', _v10_log, re.M)
+            _vout = sh('pdftotext', '-bbox', '-f', '2', '-l', '2', _v10_pdf, '-')
+            _vws = [(float(a), float(b), float(c), float(d), e) for a, b, c, d, e in
+                    re.findall(r'<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">(.*?)</word>', _vout)]
+            _hdr_chars = set('学士学位论文BACHELOR’STHS\'')
+            _body_ws = [w for w in _vws if 70 < w[1] < 740
+                        and not (set(w[4]) <= _hdr_chars)]
+            _by0 = min((w[1] for w in _body_ws), default=None)
+            from PIL import Image as _V10Image
+            _V10dpi = 300
+            _vsc = _V10dpi / 72.0
+            subprocess.run([TE + ('/pdftoppm.exe' if platform.system() == 'Windows' else '/pdftoppm'),
+                            '-r', str(_V10dpi), '-png', '-singlefile', '-f', '2', '-l', '2',
+                            _v10_pdf, '_vfirst'], cwd=_PDIR, capture_output=True)
+            _vimg_p = os.path.join(_PDIR, '_vfirst.png')
+            _rbot = None
+            if os.path.exists(_vimg_p):
+                _vim = _V10Image.open(_vimg_p).convert('L')
+                _vpx = _vim.load()
+                _vw = _vim.size[0]
+                _rows_rule = []
+                for _y in range(int(62 * _vsc), int(80 * _vsc)):
+                    _cnt = sum(1 for _x in range(0, _vw, 2) if _vpx[_x, _y] < 170) * 2
+                    if _cnt > 1200:
+                        _rows_rule.append(_y)
+                if _rows_rule:
+                    _rbot = max(_rows_rule) / _vsc  # bp
+                try:
+                    os.remove(_vimg_p)
+                except OSError:
+                    pass
+            _ok_rule = (_rbot is not None and 75.2 <= _rbot <= 76.6)
+            _ok_body = (_by0 is not None and 79.0 <= _by0 <= 82.0)
+            _ok_clr = (_rbot is not None and _by0 is not None and (_by0 - _rbot) >= 3.5)
+            _detail = (f'细线底 {_rbot:.2f}bp（目标 75.2–76.6）'
+                       if _rbot is not None else '未找到页眉横线')
+            _detail += (f'，续页首行 bbox 顶 {_by0:.2f}bp（目标 79.0–82.0）'
+                        if _by0 is not None else '，未找到正文首行')
+            if _v10_err:
+                _detail = f'{len(_v10_err)} 个编译错误；' + _detail
+            check(_V10_NAME, (not _v10_err) and _ok_rule and _ok_body and _ok_clr, _detail)
+        except Exception as _e:
+            check(_V10_NAME, None, f'检查异常：{_e}')
+
+# ============================================================
 # 输出
 # ============================================================
 print('\n' + '=' * 78)

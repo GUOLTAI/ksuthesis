@@ -1,26 +1,19 @@
 %%
-% 喀什大学「社会调查 / 社会实践」课程论文 LaTeX 模板（KSUThesis 1.0.0 正式版分支）—— XeLaTeX 编译
-% This file has no copyright assigned and is placed in the Public Domain.
-% Compile with: xelatex -> biber -> xelatex -> xelatex
+% KSUThesis · 劳动教育分支（Labor Education branch）
+%   基于 KSUThesis 1.1.0 正式版（喀什大学本科毕业论文 LaTeX 模板，XeLaTeX）——含 1.9 测试版全部符合性修复。
+%   劳动教育无官方模板，本分支只按老师要求改一处字样：
+%     · 封面大标题与页眉文字改为「劳动教育」（键 style/coursePaper，默认 true）；
+%   其余与 1.0.0 主线一致——封面论文题目下划线是官方模板要求、模板已内置修复，本分支同样始终带线；
+%   声明页照常附上（\MakeCover 之后 \includepdf 三行未动）。
+%   还原为标准毕业论文题字/页眉：style = { coursePaper = false }（题目下划线仍在）。
 %%
 %
 % ================================================================
-% 【本分支以班主任下发的《社会调查/社会实践论文模板.docx》为准】
-%   1.8 → 1.9 测试版的毕业论文模板修复（摘要空行、关键词缩进、标题去伪粗、编号间距、
-%   标点处下划线连续、verify.py 数值校验等）均已带上；仅下列版式按该 docx 重做：
-%     · 封面：校徽 + 校名书法 + 大标题（社会调查/社会实践 二选一，后接「作业」）
-%       + 带下划线论文题目
-%       + 4 行信息栏（学院名称 / 专业班级 / 学生姓名 / 班 主 任）；
-%     · 页眉：「校徽 + 学 士 学 位 论 文 + BACHELOR'S THESIS」，与本科毕业论文
-%       模板的「本科毕业论文」页眉不同；
-%     · 页边距 上 2.5 / 下 2.5 / 左 2.7 / 右 2.7 cm；无独创性声明页；
-%       页脚 Times New Roman 9pt：摘要 I、Abstract II、目录 III、正文从 1 起。
-%   详细差异、实测与验收见 BRANCH.md。
-%
-% 【你要改的，基本只有本文件的 \KSUSetup{...} 一节】：
-%   info  —— 题目、关键词、学院 / 专业班级 / 学生姓名 / 班主任
-%   style —— 封面大标题（社会调查 / 社会实践）与页眉两行文字
+% 【你要改的，基本只有本文件的 \KSUSetup{...} 一节】：填好
+%   cover  —— 封面用图与下划线参数（一般不用动）
+%   info   —— 题目、关键词、学院 / 专业班级 / 姓名 / 学号 / 指导教师 / 完成日期
 % 其余文件（chapters/、misc/）都是内容骨架，照着改文字即可。
+% 各项键名的完整说明写在 ksuthesis.cls 的键值定义处；本文件只列常用的。
 % ================================================================
 
 % 请勿删除下面两行注释，以免影响编译。
@@ -32,41 +25,59 @@
 
 \KSUSetup{
   cover = {
-    % 【本分支】封面由 ksu/ksu-cover.sty 按 Word 模板坐标绘制，图片固定为
-    %   images/ksu-logo-cover.png（校徽）与 images/ksu-name.png（校名书法）；
-    %   换图直接覆盖这两个文件即可（尺寸按 Word 实测写死）。
-    %
-    % 封面题目字体：华文新魏。模板【不自带】字体文件（商业字体不得随模板分发），
-    % 默认留空 = 自动探测：先找工程目录里的 STXINWEI.TTF，再找系统已安装的
-    % 「STXinwei / 华文新魏」。都没有会报错并生成 font-missing-report.txt。
+    % 封面顶部「校徽 + 校名」图片（宽度按学校官方封面实测为 5.93cm，换图会自动缩放）。
+    headerImage = images/kashi-logo-name.png,
+    % 封面题目字体：喀大要求华文新魏。本模板【不自带】字体文件（商业字体不得
+    % 随模板分发），默认留空 = 自动探测：先找工程目录里的 STXINWEI.TTF，
+    % 再找本机已安装的「STXinwei / 华文新魏」。两者都没有时会报错，并生成
+    % font-missing-report.txt（首行写明「非模板问题」，可整份复制给任意 AI 求解）。
+    % 如已把字体文件放在别处，也可以显式写成文件路径或系统字体名。
     xiheiFont = {},
+    % ---- 信息栏下划线 ----
+    % 关掉「按内容自动定宽」改用固定宽度：这样即使某项留空，下划线也照常显示。
+    % 宽度按官方封面实测反推（标签列 2.7cm 右对齐、值列 5.8cm 左对齐）。
+    autoWidth = false,
+    labelMaxWidth = 27mm,
+    valueMaxWidth = 58mm,
+    labelAlign = r,
+    valueAlign = l,
+    % ---- 下划线与文字的垂直间距 ----
+    % 负值，越接近 0 越贴近文字。包内默认 -10pt 对喀大封面偏低（约 3.4mm），
+    % 已按官方 Word 封面覆盖为 -1.5pt（实测间隙约 0.3mm）。
+    % 自行微调时：每 1pt ≈ 0.35mm 位移，改完重新编译即可。
+    underlineOffset = {-1.5pt},
   },
   info = {
+    % 删除某项 = 该行不显示；想「留空但保留下划线」要填 {~}（不能填空字符串，那样整行会被跳过）。
     % 值的文字里若含逗号，必须用花括号包住，否则 \KSUSetup 会把它当键值分隔符。
     %
-    % ---- 封面信息栏：本分支只显示 4 行 ----
-    school     = {~},   % 学院名称
-    majorClass = {~},   % 专业班级
-    author     = {~},   % 学生姓名
-    supervisor = {~},   % 班 主 任（本分支封面第 4 行标签固定为「班 主 任：」）
+    % ---- 封面信息栏：喀大固定 6 行 ----
+    school         = {~},   % 学院名称
+    majorClass     = {~},   % 专业班级（喀大把「专业」「班级」合并成一行）
+    author         = {~},   % 学生姓名
+    studentId      = {~},   % 学　　号
+    supervisor     = {~},   % 指导教师
+    completionDate = {~},   % 完成日期
     %
     % ---- 题目与摘要页所需 ----
-    title      = {请在此填写论文题目},   % 封面题目：华文新魏二号加粗、带下划线
-    titleEn    = {Please enter the thesis title here},   % 英文题目：封面不排，英文摘要页用
+    title      = {请在此填写论文题目},   % 封面题目：华文新魏二号，排不下可分两行
+    titleEn    = {Please enter the thesis title here},   % 英文题目：喀大封面不排，但英文摘要页要用
     keywords   = {请在此填写中文关键词；用分号隔开},   % 中文关键词
     keywordsEn = {Keywords in English, separated by semicolons},   % 英文关键词
   },
   style = {
-    % 【封面大标题】按作业需求二选一填「社会调查」或「社会实践」（封面自动在后接「作业」二字，
-    % 即显示「社会调查作业」或「社会实践作业」；与 info/title 论文题目互不相关）。
-    headline = {社会调查},
-    % 【页眉两行】Word 模板：第 1 行华文行楷五号加粗（字间真实空格 0.5em）；
-    % 第 2 行 Times New Roman 小五加粗。改字时两行一起改。
-    head   = {学\hspace{0.5em}士\hspace{0.5em}学\hspace{0.5em}位\hspace{0.5em}论\hspace{0.5em}文},
-    headEn = {BACHELOR'S THESIS},
+    % 【劳动教育分支】coursePaper = true（默认）时：
+    %   封面大标题与页眉文字 →「劳动教育」/「劳 动 教 育」。
+    % 若要把本工程拿去排标准毕业论文，改成 false 即恢复「本科毕业论文」。
+    % （封面论文题目下划线是官方要求，由类文件始终绘制，改此键不影响。）
+    coursePaper = true,
     %
     % 开启 Windows 平台下的中易宋体伪粗体（需要宋体加粗效果时打开）：
     % windowsSimSunFakeBold = true,
+    %
+    % 用开源字体 TeX Gyre Termes 代替 Times New Roman（本机没装 TNR，或
+    % Linux/macOS 下 \textsc 显示异常时打开）：
+    % betterTimesNewRoman = true,
   },
   misc = {
     % 表格行间距微调
@@ -131,13 +142,15 @@
 % 封面：如无特殊需要，本部分无需改动
 \MakeCover
 
-% 【本分支】Word 模板没有「独创性声明 / 使用授权声明」页 —— 本处不引入
-% misc/1_originality.pdf（原件仍随包保留；若所在学院要求附上，取消下面三行注释即可）。
-% \begin{blindPeerReview}
-%   \includepdf{misc/1_originality.pdf}\newpage
-% \end{blindPeerReview}
+% 声明页（独创性声明 + 使用授权声明）。
+% 【与 1.0.0 主线一致，照常附上】直接引用学校提供的 PDF 原件，不在 LaTeX 里重排；
+% 学校若更新声明文本，只需用新 PDF 覆盖 misc/1_originality.pdf。
+% （曾有一版劳动教育分支把它注释掉；老师未要求去除，本分支已恢复。）
+\begin{blindPeerReview}
+  \includepdf{misc/1_originality.pdf}\newpage
+\end{blindPeerReview}
 
-% 前置部分：摘要（页码 I）+ 英文摘要（II）+ 目录（III，页脚照常显示页码）
+% 前置部分：摘要 + 目录
 \frontmatter
 \input{chapters/0_abstract.tex}
 

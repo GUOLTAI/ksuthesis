@@ -9,8 +9,8 @@
 封面/页眉/页边距规定为准（两者在页眉、页边距、声明页、封面信息栏上确实不同）。
 
 - **编译**：`latexmk -interaction=nonstopmode main.tex`（或 `xelatex → biber → xelatex → xelatex`），与 1.9 相同。
-- **验收**：`python verify.py`，本分支共 **53 项**。
-- **打包**：`python pack_source.py`，生成 `ksuthesis-1.0.0-social-survey-practice-source.zip`（顶层目录 `KSUThesis-1.0.0-social-survey-practice`）。
+- **验收**：`python verify.py`，本分支共 **54 项**。
+- **打包**：`python pack_source.py`，生成 `ksuthesis-1.1.0-social-survey-practice-source.zip`（顶层目录 `KSUThesis-1.1.0-social-survey-practice`）。
 
 ### 使用者只需要改 `main.tex` 的 `\KSUSetup{...}`
 
@@ -129,7 +129,7 @@ Word 模板第 2 页起（摘要、Abstract、目录、正文、参考文献、�
 
 ## 4. 实测验收结果
 
-| 场景 | 编译 | `verify.py`（53 项） |
+| 场景 | 编译 | `verify.py`（54 项） |
 |---|---|---|
 | 分支骨架（`main.tex` 默认 `headline=社会调查`） | 0 个 `!`、0 Overfull、10 页（cover=1 abs_cn=2 abs_en=3 toc=4 body=5，无声明页） | **37 PASS / 16 N/A / 0 FAIL**（N/A 为未填摘要/关键词、未附声明页、未用定理等骨架状态项） |
 | 完整测试稿（长题目两行含「，——」、`headline=社会实践`、4 行信息栏真实值、摘要 381 字、关键词 4 个、致谢、10 条文献、表、图、附录） | 0 个 `!`、0 Overfull | **49 PASS / 4 N/A / 0 FAIL**（4 项 N/A = 无声明页 2 项 + 未用定理环境证毕 2 项）；边距实测 2.700/2.700/2.500/2.500 cm；关键词行缩进 23.7pt |
@@ -155,4 +155,14 @@ Word 模板第 2 页起（摘要、Abstract、目录、正文、参考文献、�
 
 ### 2026-12-26 正式版发布（1.0.0）
 
-本分支随主线同步发布为 **1.0.0 正式版**：`\ProvidesExplClass` 与类常量改为 `1.0.0`，目录名 `KSUThesis-1.0.0-social-survey-practice`、zip 名 `ksuthesis-1.0.0-social-survey-practice-source.zip`；参考文献执行 GB/T 7714—2025；随包 `manual.pdf` 更新为 1.0.0 正式版手册（含分支对照表与 50/53 项验收口径）。分支特有版式与验收判据不变。
+本分支随主线同步发布为 **1.0.0 正式版**：`\ProvidesExplClass` 与类常量改为 `1.0.0`，目录名 `KSUThesis-1.1.0-social-survey-practice`、zip 名 `ksuthesis-1.1.0-social-survey-practice-source.zip`；参考文献执行 GB/T 7714—2025；随包 `manual.pdf` 更新为 1.0.0 正式版手册（含分支对照表与 50/53 项验收口径）。分支特有版式与验收判据不变。
+
+## 6. v1.1.0 补丁：修复非章首页续页首行被页眉压线（2026-12-27）
+
+- **现象确认**：原分支只在章首页测过首行（章标题段前间距把正文推到 98bp 以下，不压线），但正文跨页后的**纯文字续页**首行 bbox 顶为 72.51bp，被页眉粗线（71.76–74.64bp）和细线（75.60–76.08bp）穿过——实测重叠成立。
+- **Word 基准**：Word 模板纯文字续页（第 8 页）细线底 75.84–76.08bp，首行汉字墨迹带为 **80.88–91.68bp**（bbox yMin=80.432bp）。Word 在页眉边框超过 2.5cm 标称上边距时会自动下推正文；LaTeX 的 TikZ overlay 页眉只是叠画、不推开正文。
+- **错误修法（已列入回归拦截）**：把页眉整体上移约 2.8mm 去躲正文——虽然能避开重叠，但页眉细线底会移到 ~67.9bp，偏离 Word 的页眉位置约 2.8mm，违反「以 Word 为基准底线」。
+- **正确修法**：页眉 TikZ 坐标一律不动，`ksu/ksu-classload.sty` 在 geometry 之后设 `\AtBeginDocument{\topskip=20pt\relax}`。修复后续页首行墨迹带实测为 **80.88–91.68bp**（与 Word 第 8 页逐像素一致），边距探针仍测 2.7/2.7/2.5/2.5 cm。
+- **副作用说明**：因 `\topskip` 同时作用于页首短行盒，章首页标题墨迹也较 1.0.0 下移约 8bp（本分支章标题原先已略低于 Word，此项列入已知差异，未改标题段前间距模型）。
+- **验收**：`verify.py` 由 53 项增至 **54 项**（新增 `续页首行不压页眉且页眉位置符合 Word`，编译 `probe-firstline.tex` 两遍后测第 2 页细线底与正文首行 bbox 顶）。骨架实测 38 PASS / 16 N/A / 0 FAIL；长正文跨页测试稿 38 PASS / 16 N/A / 0 FAIL（探针全量回归）。负面对照：`\topskip=12pt` 报 FAIL（72.51bp），页眉上移 2.8mm 报 FAIL（细线底 67.92bp）。
+

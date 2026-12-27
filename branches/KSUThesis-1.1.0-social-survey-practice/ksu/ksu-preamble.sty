@@ -3,7 +3,7 @@
 %%
 \RequirePackage{expl3,l3keys2e}
 \ProvidesExplClass{ksuthesis}
-{2026-12-26} {1.0.0} {喀什大学本科毕业论文 LaTeX 模板}
+{2026-12-27} {1.1.0} {喀什大学本科毕业论文 LaTeX 模板}
 % ============================================================================
 % 版本号的【唯一权威来源】
 %   上面 \ProvidesExplClass 的第 3 个参数是给人的版本号，本行是给代码用的。
@@ -12,8 +12,8 @@
 %   避免再出现「包名 1.7、LICENSE 写 1.6、字体缺失报告印 1.7」这类脱节。
 %   ⚠️ 字体缺失报告（font-missing-report.txt）里的版本号就从这里取，不要再手写。
 % ============================================================================
-\tl_const:Nn \c__ksuthesis_version_tl {1.0.0}
-\tl_const:Nn \c__ksuthesis_version_xy_tl {1.0.0}  % 完整三段版本号（字体缺失报告使用）
+\tl_const:Nn \c__ksuthesis_version_tl {1.1.0}
+\tl_const:Nn \c__ksuthesis_version_xy_tl {1.1.0}  % 完整三段版本号（字体缺失报告使用）
 \int_new:N \g__ksuthesis_thesis_type_int
 \int_new:N \g__ksuthesis_head_zihao_int
 \bool_new:N \g__ksuthesis_twoside_bool
@@ -186,13 +186,13 @@
     %   1) xeCJK 默认吞掉中日韩字符之间的空格（CJKspace），普通空格会被吃掉；
     %   2) 本文件是 expl3 语法，`~` 被当作空格（catcode 10），同样会被吃掉。
     %   所以这里用显式 \hspace。0.5em 正好等于宋体/行楷空格字符的宽度。
-    本\hspace{0.5em}科\hspace{0.5em}毕\hspace{0.5em}业\hspace{0.5em}论\hspace{0.5em}文,
-    本\hspace{0.5em}科\hspace{0.5em}毕\hspace{0.5em}业\hspace{0.5em}论\hspace{0.5em}文（外文翻译）,
+    % 【社会调查/社会实践分支】页眉第 1 行按 Word 模板改为「学 士 学 位 论 文」
+    学\hspace{0.5em}士\hspace{0.5em}学\hspace{0.5em}位\hspace{0.5em}论\hspace{0.5em}文,
     Kashi~University~Bachelor's~Thesis,
   }
 \clist_const:Nn \c__ksuthesis_bachelor_thesis_headline_clist
 {
-    本科毕业论文,
+    社会调查,   % 【调查/实践分支】大标题默认（封面会再接「作业」二字）
     本科毕业论文（外文翻译）,
     Kashi\nobreak{~}University~Bachelor's~Thesis,
   }
@@ -426,19 +426,16 @@
     },
   }
 \tl_new:N \l__ksuthesis_style_head_tl
-% 【劳动教育分支｜1.0.0-labor-education】课程论文开关：true 时封面大字与页眉改用
-%   「劳动教育」，由 \KSUSetup 末尾（ksu-cover.sty）统一覆盖，与 style/head、
-%   style/headline 的书写顺序无关。设 false 即回到标准毕业论文的「本科毕业论文」。
-%   本分支当前版本为 1.0.0 正式版（历史自 1.9.0 测试版分叉），含 1.9 测试版全部符合性修复。
-\bool_new:N \l__ksuthesis_style_course_paper_bool
+\tl_new:N \l__ksuthesis_style_head_en_tl
 \keys_define:nn { ksuthesis / style }
 {
-  coursePaper .bool_set:N = \l__ksuthesis_style_course_paper_bool,
-  coursePaper .initial:n = {true},
   head .tl_set:N = \l__ksuthesis_style_head_tl,
   head .initial:n = {
     \clist_item:Nn \c__ksuthesis_bachelor_thesis_header_clist \g__ksuthesis_thesis_type_int
   },
+  % 【社会调查/社会实践分支】页眉第二行（英文），默认 BACHELOR'S THESIS（Times 9pt 加粗）。
+  headEn .tl_set:N = \l__ksuthesis_style_head_en_tl,
+  headEn .initial:n = {BACHELOR'S THESIS},
   headline .tl_set:N = \l__ksuthesis_style_headline_tl,
   headline .initial:n = {
     \clist_item:Nn \c__ksuthesis_bachelor_thesis_headline_clist \g__ksuthesis_thesis_type_int
